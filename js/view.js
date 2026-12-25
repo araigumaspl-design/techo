@@ -147,7 +147,7 @@ function exPane(y){
 }
 
 // 設定
-export const PANES={koma:"コマ割り",kyoka:"教科",kihon:"基本時間割",yasumi:"長期休業・休みの日",cal:"カレンダー",hoka:"そのほか",data:"データ",lic:"ライセンス"};
+export const PANES={koma:"コマ割り",kyoka:"教科",kihon:"基本時間割",yasumi:"長期休業・休みの日",cal:"カレンダー",hoka:"そのほか",data:"データ",help:"ヘルプ",lic:"ライセンス"};
 export let K,B;
 export const FROM=()=>[["今週から",mon(TODAY)],["来週から",add(mon(TODAY),7)],["4月から",add(mon(fyOf(TODAY)+1+"-03-31"),7)]].filter((x,i,a)=>a.findIndex(y=>y[1]==x[1])==i);
 export const openSet=()=>{S.vy=fyOf(TODAY);S.vd={};K={from:mon(TODAY),slots:copy(version(D.plans,TODAY).slots)};B={from:mon(TODAY),t:copy(version(D.bases,TODAY).t)}};
@@ -207,6 +207,13 @@ export function settings(){
     <h3>古い年度の記録</h3><p class="num">${y}年度と${y-1}年度の記録は残します。${old?`${old}年度の記録があります。PDFを保存してから消せます。`:"それより前の記録はありません。"}</p>
     ${old?`<div class="acts num"><button class="btn" data-a="oldPdf">${old}年度のPDFを作る</button><button class="btn danger" data-a="purge" ${ok?"":"disabled"}>${old}年度の記録を消す</button></div>`:""}
     <h3>この端末から手帳を消す</h3><p>PCを返すときや、買いかえるときに使います。消えるのはこの端末の中だけで、スプレッドシートの記録と、ほかの端末は変わりません。</p><div class="acts"><button class="btn danger" data-a="wipe">この端末から全部消す</button></div>`}
+  if(S.pane=="help")h=`<h2>ヘルプ</h2><p>同期で次の表示が出たときは、こうしてください。書いた内容はこの端末に残っているので、そのままで大丈夫です。</p>
+    <h3>「混み合っています」</h3><p>6分ほど待ってから、1台の端末だけで同期してください。前の同期が、Google側でまだ終わっていないことがあるようです。</p>
+    <h3>「通信がありません」「スプレッドシートにつながりませんでした」</h3><p>電波のある所で、少し待ってからもう一度押してください。続くときは、ウェブアプリのデプロイを確かめてください。</p>
+    <h3>「通信が重なりました」</h3><p>そのまま、もう一度押してください。</p>
+    <h3>「端末の時計がずれています」</h3><p>端末の設定で、日付と時刻を自動にしてください。</p>
+    <h3>「この端末は登録されていません」</h3><p>スプレッドシートの「週案手帳」メニューから端末を追加して、新しい登録コードで登録し直してください。コードは10分で切れます。</p>
+    <h3>直らないとき</h3><p>出た文をそのまま控えて、作者に声をかけてください。</p>`;
   if(S.pane=="lic")h=`<h2>ライセンス</h2><p>この手帳は、設計と実装はClaude、PDFの部品とQAはAntigravity、そのほか諸々はGPTの力を借りて、作者が作ったものです。</p><p>どうぞご自由にお使いください。<br>自分で使うために手を加えるのも歓迎です。<br>ただし、ほかの方に渡したいときは、トラブル防止のため、作者までお声かけください。</p><p>作り手はプロではありません。<br>ときどきアプリが機嫌を損ねるかもしれないので、大切な記録は控えも残しておいていただけると助かります。</p><p>万一こわれたり、記録が消えたりしても、責任は負えません。</p>`;
   return`<div class="set"><nav aria-label="設定">${Object.entries(PANES).map(([k,n])=>`<button data-pane="${k}" aria-current="${S.pane==k}">${n}</button>`).join("")}</nav><div class="pane">${h}</div></div>`;
 }
