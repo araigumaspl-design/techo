@@ -126,14 +126,24 @@ export function here(){
   const nm=s=>s.lesson?`${per(s)} ${esc(get(TODAY,s.id).map(q=>q.n||sname(q.s)).join("・"))}`:esc(s.label);
   return`<button class="here num" data-a="here" aria-label="今日の1日表示を開く"><span>${t0(CLOCK)}</span><b>${c?nm(c):(h=>h>=0&&sl[h].start<=CLOCK)(homeAt(TODAY,sl))?"下校":CLOCK<sl[0]?.start||CLOCK>=sl.at(-1)?.end?"時間外":"休み時間"}</b><i>→${S.mode=="week"?"":" つぎ"}</i><b>${x?nm(x):"授業なし"}</b></button>`;
 }
+// 学年の選択。0 は特別支援学級
+export const grades=(at,on,cls)=>[1,2,3,4,5,6,0].map(g=>`<button class="${cls} num" ${at}="${g}" aria-pressed="${g==on}">${g?g+"年":"特支"}</button>`).join("");
 export function hoursView(){
-  const y=yearSeen(),a=hours(y),{grade,start}=yearOf(y),std=n=>STD[n]?.[grade-1]||0,names=[...Object.keys(D.subs).filter(n=>n!="その他"&&!D.subs[n].to&&(a[n]||std(n))),...Object.keys(a).filter(k=>k.startsWith("その他:")||!D.subs[k])];
-  const max=Math.max(...names.map(n=>Math.max((a[n]?.all||0)/6,std(n))),1);
-  return`<div class="pane" style="flex:1"><div class="acts" style="align-items:center"><h2 class="num" style="flex:1">年間時数 ${y}年度</h2><button class="btn" data-a="init">使い始める前の時数</button></div><div class="pre" style="align-items:center"><b>標準と比べる学年</b>${[1,2,3,4,5,6].map(g=>`<button class="btn on num" style="flex:none" data-grade="${g}" aria-pressed="${g==grade}">${g}年</button>`).join("")}</div>${start?`<p class="num">${mdw(start)}から数えています。それより前は「使い始める前の時数」に入れた数を足します。</p>`:""}
-  <div class="key"><span>済み</span><span>この先の予定</span><span>標準時数</span></div>
-  <div><div class="hr h"><span>教科</span><span></span><span>見込み</span><span>標準</span><span>差</span></div>${names.map(n=>{const r=a[n]||{done:0,all:0,in:{}},s=std(n),df=Math.round((r.all/6-s)*10)/10,o=n.startsWith("その他:");
-    return`<div class="hr num">${chip([o?{s:"その他",n:n.slice(4),r:"1"}:{s:n,r:"1"}])}<div><div class="bar"><i style="width:${r.all/6/max*100}%"></i><i style="width:${r.done/6/max*100}%"></i>${s?`<u style="left:calc(${s/max*100}% - 3px)"></u>`:""}</div><small>済み ${f1(r.done)}${Object.entries(r.in).map(([k,v])=>` / うち${esc(sname(k))} ${f1(v)}`).join("")}</small></div><b>${f1(r.all)}</b><span>${s||"–"}</span><span class="${s&&df<0?"low":""}">${s?(df<0?f1(-df*6)+" 不足":"+"+f1(df*6)):"–"}</span></div>`}).join("")}</div>
-  <p>授業日が過ぎると自動で「済み」になります。休みの日、空き、下校、学び直しは数えません。学活は標準の「特別活動」と比べています。クラブ、委員会、代表委、校外学習は国の標準時数がないので数えません。「設定」の「教科」で変えられます。</p></div>`;
+  const y=yearSeen(),a=hours(y),{grade,start,toku,goal={}}=yearOf(y),std=n=>toku?+goal[n]||0:STD[n]?.[grade-1]||0;
+  // 特支は目標を入れられるように、数える教科を全部並べる
+  const names=[...Object.keys(D.subs).filter(n=>n!="その他"&&!D.subs[n].to&&(a[n]||std(n)||toku&&!D.subs[n].off)),...Object.keys(a).filter(k=>k.startsWith("その他:")||!D.subs[k])];
+  const max=Math.max(...names.map(n=>Math.max((a[n]?.all||0)/6,std(n))),1),sum=k=>f1(names.reduce((t,n)=>t+(a[n]?.[k]||0),0)),cls=toku?"hr toku num":"hr num";
+  return`<div class="pane" style="flex:1"><div class="acts" style="align-items:center"><h2 class="num" style="flex:1">年間時数 ${y}年度</h2><button class="btn" data-a="init">使い始める前の時数</button></div><div class="pre" style="align-items:center"><b>${toku?"学年":"標準と比べる学年"}</b>${grades("data-grade",toku?0:grade,"btn on").replaceAll('class="btn on','style="flex:none" class="btn on')}</div>${start?`<p class="num">${mdw(start)}から数えています。それより前は「使い始める前の時数」に入れた数を足します。</p>`:""}
+  <div class="key"><span>済み</span><span>この先の予定</span><span>${toku?"目標":"標準時数"}</span></div>
+  <div><div class="${cls} h"><span>教科</span><span></span><span>見込み</span><span>${toku?"目標":"標準"}</span><span>差</span></div>${names.map(n=>{const r=a[n]||{done:0,all:0,in:{}},s=std(n),df=Math.round((r.all/6-s)*10)/10,o=n.startsWith("その他:");
+    // その他の名前は記号が入りうるので、目標の欄は出さない
+    return`<div class="${cls}" data-row="${esc(n)}">${chip([o?{s:"その他",n:n.slice(4),r:"1"}:{s:n,r:"1"}])}<div><div class="bar"><i style="width:${r.all/6/max*100}%"></i><i style="width:${r.done/6/max*100}%"></i>${s?`<u style="left:calc(${s/max*100}% - 3px)"></u>`:""}</div><small>済み ${f1(r.done)}${Object.entries(r.in).map(([k,v])=>` / うち${esc(sname(k))} ${f1(v)}`).join("")}</small></div><b>${f1(r.all)}</b>${toku&&D.subs[n]?`<input type="number" inputmode="decimal" min="0" step="any" data-goal="${esc(n)}" aria-label="${esc(sname(n))}の目標の時数" value="${goal[n]||""}">`:`<span>${s||"–"}</span>`}<span class="${s&&df<0?"low":""}">${s?(df<0?f1(-df*6)+" 不足":"+"+f1(df*6)):"–"}</span></div>`}).join("")}${toku?`<div class="${cls} sum"><b>合計</b><small>済み ${sum("done")}</small><b>${sum("all")}</b><span></span><span></span></div>`:""}</div>
+  <p>授業日が過ぎると自動で「済み」になります。休みの日、空き、下校、学び直しは数えません。${toku?"特支は、学校の教育課程に合わせて目標の欄に時数を入れてください。入れた教科だけ差を出します。":"学活は標準の「特別活動」と比べています。"}クラブ、委員会、代表委、校外学習は${toku?"":"国の標準時数がないので"}数えません。「設定」の「教科」で変えられます。</p></div>`;
+}
+// 目標を打っている間は描き直さず、棒と差だけ直す
+export function goalPaint(){
+  const t=document.createElement("div");t.innerHTML=hoursView();
+  for(const r of $("mn").querySelectorAll("[data-row]")){const n=t.querySelector(`[data-row="${CSS.escape(r.dataset.row)}"]`);if(!n)continue;r.querySelector(".bar").innerHTML=n.querySelector(".bar").innerHTML;r.lastElementChild.replaceWith(n.lastElementChild)}
 }
 
 // 教科交換の設定。年度は、上の「担任の学年と学級」で選んだもの
@@ -147,7 +157,7 @@ function exPane(y){
 }
 
 // 設定
-export const PANES={koma:"コマ割り",kyoka:"教科",kihon:"基本時間割",yasumi:"長期休業・休みの日",cal:"カレンダー",hoka:"そのほか",data:"データ",lic:"ライセンス"};
+export const PANES={koma:"コマ割り",kyoka:"教科",kihon:"基本時間割",yasumi:"長期休業・休みの日",cal:"カレンダー",hoka:"そのほか",data:"データ",help:"ヘルプ",lic:"この手帳について"};
 export let K,B;
 export const FROM=()=>[["今週から",mon(TODAY)],["来週から",add(mon(TODAY),7)],["4月から",add(mon(fyOf(TODAY)+1+"-03-31"),7)]].filter((x,i,a)=>a.findIndex(y=>y[1]==x[1])==i);
 export const openSet=()=>{S.vy=fyOf(TODAY);S.vd={};K={from:mon(TODAY),slots:copy(version(D.plans,TODAY).slots)};B={from:mon(TODAY),t:copy(version(D.bases,TODAY).t)}};
@@ -194,8 +204,8 @@ export function settings(){
     <select data-ck="${c.id}" aria-label="${esc(c.name)}の種類" style="width:116px">${["行事","予定","期限","祝日",...Object.keys(TK)].map(k=>`<option ${c.kind==k?"selected":""}>${k}</option>`).join("")}</select>
     <button class="btn on" data-cs="sync" aria-pressed="${c.sync}">${c.sync?"同期する":"同期しない"}</button><button class="btn on" data-cs="show" aria-pressed="${c.sync&&c.show}" ${c.sync?"":"disabled"}>${c.show?"表示する":"表示しない"}</button></div>`).join("")}</div>
     <p>「祝日」のカレンダーにある平日は、自動で休みになります。「学級締切」「分掌締切」の予定は、日付を締め切りとして「やること」に並びます。行事・連絡の欄とPDFには出ません。</p><p>「表示しない」は画面から隠すだけです。「同期しない」にすると、受け取った予定も使わなくなります。</p>`;
-  if(S.pane=="hoka"){const y=S.hy||fyOf(TODAY),{grade,klass}=yearOf(y),ns=Object.keys(D.subs).filter(s=>s!="その他"&&(!D.subs[s].off||D.subs[s].tm||D.subs[s].sp)),pick=(at,on)=>`<div class="pick">${ns.map(s=>`<button class="btn on" ${at} data-tn="${esc(s)}" aria-pressed="${!!on(D.subs[s])}">${esc(sname(s))}</button>`).join("")}</div>`;
-    h=`<h2>そのほか</h2><h3>担任の学年と学級</h3><div class="pre">${[0,1].map(i=>fyOf(TODAY)+i).map(n=>`<button class="btn on num" data-hy="${n}" aria-pressed="${n==y}">${n}年度</button>`).join("")}</div><div class="pre">${[1,2,3,4,5,6].map(g=>`<button class="btn on num" data-grade="${g}" aria-pressed="${g==grade}">${g}年</button>`).join("")}</div><input id="klass" aria-label="学級の名前" placeholder="PDFの右上にのせる名前(例: 2年1組)" value="${esc(klass)}">
+  if(S.pane=="hoka"){const y=S.hy||fyOf(TODAY),{grade,klass,toku}=yearOf(y),ns=Object.keys(D.subs).filter(s=>s!="その他"&&(!D.subs[s].off||D.subs[s].tm||D.subs[s].sp)),pick=(at,on)=>`<div class="pick">${ns.map(s=>`<button class="btn on" ${at} data-tn="${esc(s)}" aria-pressed="${!!on(D.subs[s])}">${esc(sname(s))}</button>`).join("")}</div>`;
+    h=`<h2>そのほか</h2><h3>担任の学年と学級</h3><div class="pre">${[0,1].map(i=>fyOf(TODAY)+i).map(n=>`<button class="btn on num" data-hy="${n}" aria-pressed="${n==y}">${n}年度</button>`).join("")}</div><div class="pre">${grades("data-grade",toku?0:grade,"btn on")}</div><input id="klass" aria-label="学級の名前" placeholder="PDFの右上にのせる名前(例: 2年1組)" value="${esc(klass)}">
     <h3>T2で入る</h3><p>T2として入る教科を押して選びます。時間割で太い枠と「T2」の印がつきます。</p>${pick('data-tm="T2"',u=>u.tm=="T2")}
     ${exPane(y)}
     <h3>特別支援学級の子が入る</h3><p>入る教科を押して選びます。備考欄の1行目に「特」が出て、書いた文字はその下に並びます。入らない日は、備考を開いて消せます。</p>${pick('data-sp="1"',u=>u.sp)}
@@ -207,7 +217,14 @@ export function settings(){
     <h3>古い年度の記録</h3><p class="num">${y}年度と${y-1}年度の記録は残します。${old?`${old}年度の記録があります。PDFを保存してから消せます。`:"それより前の記録はありません。"}</p>
     ${old?`<div class="acts num"><button class="btn" data-a="oldPdf">${old}年度のPDFを作る</button><button class="btn danger" data-a="purge" ${ok?"":"disabled"}>${old}年度の記録を消す</button></div>`:""}
     <h3>この端末から手帳を消す</h3><p>PCを返すときや、買いかえるときに使います。消えるのはこの端末の中だけで、スプレッドシートの記録と、ほかの端末は変わりません。</p><div class="acts"><button class="btn danger" data-a="wipe">この端末から全部消す</button></div>`}
-  if(S.pane=="lic")h=`<h2>ライセンス</h2><p>この手帳は、設計と実装はClaude、PDFの部品とQAはAntigravity、そのほか諸々はGPTの力を借りて、作者が作ったものです。</p><p>どうぞご自由にお使いください。<br>自分で使うために手を加えるのも歓迎です。<br>ただし、ほかの方に渡したいときは、トラブル防止のため、作者までお声かけください。</p><p>作り手はプロではありません。<br>ときどきアプリが機嫌を損ねるかもしれないので、大切な記録は控えも残しておいていただけると助かります。</p><p>万一こわれたり、記録が消えたりしても、責任は負えません。</p>`;
+  if(S.pane=="help")h=`<h2>ヘルプ</h2><p>同期で次の表示が出たときは、こうしてください。書いた内容はこの端末に残っているので、そのままで大丈夫です。</p>
+    <h3>「混み合っています」</h3><p>6分ほど待ってから、1台の端末だけで同期してください。前の同期が、Google側でまだ終わっていないことがあるようです。</p>
+    <h3>「通信がありません」「スプレッドシートにつながりませんでした」</h3><p>電波のある所で、少し待ってからもう一度押してください。続くときは、ウェブアプリのデプロイを確かめてください。</p>
+    <h3>「通信が重なりました」</h3><p>そのまま、もう一度押してください。</p>
+    <h3>「端末の時計がずれています」</h3><p>端末の設定で、日付と時刻を自動にしてください。</p>
+    <h3>「この端末は登録されていません」</h3><p>スプレッドシートの「週案手帳」メニューから端末を追加して、新しい登録コードで登録し直してください。コードは10分で切れます。</p>
+    <h3>直らないとき</h3><p>出た文をそのまま控えて、作者に声をかけてください。</p>`;
+  if(S.pane=="lic")h=`<h2>この手帳について</h2><p>この手帳は、現役の教員がAIの力を借りて制作したものです。</p><h3>ご利用にあたって</h3><p>どうぞご自由にお使いください。<br>ご自身が使いやすいように手を加えることも歓迎です。<br>ただし、ほかの方に配布する際は、トラブル防止のため、事前に作者までお声かけください。</p><h3>お願い</h3><p>作者は、ソフトウェア開発の専門家ではありません。<br>ときどきアプリが機嫌を損ねることもあるかもしれませんので、大切な記録は別途控えを残しておくことをおすすめします。</p><p>なお、不具合やデータの消失など、本アプリの利用によって生じた損害については、作者は責任を負いかねます。あらかじめご了承ください。</p><h3>おわりに</h3><p>日々の仕事を、少しでも楽に、少しでも快適に。</p><p>この手帳が、先生方の毎日の小さな助けになれば幸いです。</p>`;
   return`<div class="set"><nav aria-label="設定">${Object.entries(PANES).map(([k,n])=>`<button data-pane="${k}" aria-current="${S.pane==k}">${n}</button>`).join("")}</nav><div class="pane">${h}</div></div>`;
 }
 export function pdf(){
