@@ -87,8 +87,10 @@ export function dl(t){
   const h=t.time?" "+t0(t.time):"";
   return`<span class="dl num ${n<0?"late":n<2?"soon":""}">${n<0?-n+"日超過":n==0?"今日"+h+"まで":md(t.due)+h+" あと"+n+"日"}</span>`;
 }
+// Googleカレンダーから来たものの印
+const gm=t=>t.ks?'<i class="gm" role="img" aria-label="Googleカレンダー">G</i>':"";
 // 丸の所で完了(二重線)、文字の所で日時や題名を直す
-export const task=t=>`<div class="tk split ${t.done?"done":""}"><button class="tick" data-task="${esc(t.id)}" aria-pressed="${t.done}" aria-label="${esc(t.title)}を完了にする"><span class="box">${ic.chk}</span></button><button class="go" data-edit="${esc(t.id)}"><span>${esc(t.title)}</span>${dl(t)}</button></div>`;
+export const task=t=>`<div class="tk split ${t.done?"done":""}"><button class="tick" data-task="${esc(t.id)}" aria-pressed="${t.done}" aria-label="${esc(t.title)}を完了にする"><span class="box">${ic.chk}</span></button><button class="go" data-edit="${esc(t.id)}"><span>${gm(t)}${esc(t.title)}</span>${dl(t)}</button></div>`;
 export function agenda(){
   let h="";
   for(let i=0;i<8;i++){const d=add(S.date,i),e=evs(d);if(!e.length&&i)continue;
@@ -105,7 +107,7 @@ export const openDuty=()=>tasksAll().filter(t=>t.group=="校務分掌"&&!t.done)
 export function duties(){
   const all=tasksAll().filter(t=>t.group=="校務分掌"),open=all.filter(t=>!past(t)).sort((a,b)=>a.done-b.done||byDue(a,b)),done=all.filter(past).sort((a,b)=>byDue(b,a));
   const card=t=>`<article class="card ${t.done?"done":""}" data-id="${esc(t.id)}"><button class="tick" data-task="${esc(t.id)}" aria-pressed="${t.done}" aria-label="${esc(t.title)}を完了にする"><span class="box">${ic.chk}</span></button>
-    <div><h3><button class="ed" data-edit="${esc(t.id)}"><time class="num">${t.due?mdw(t.due):"期限なし"}${t.time?" "+t0(t.time):""}</time><span>${esc(t.title)}</span>${dl(t)}</button></h3>${t.memo?`<p>${esc(t.memo)}</p>`:""}</div></article>`;
+    <div><h3><button class="ed" data-edit="${esc(t.id)}"><time class="num">${t.due?mdw(t.due):"期限なし"}${t.time?" "+t0(t.time):""}</time><span>${gm(t)}${esc(t.title)}</span>${dl(t)}</button></h3>${t.memo?`<p>${esc(t.memo)}</p>`:""}</div></article>`;
   return`<div class="pane duty"><h2>校務分掌の締め切り <small class="num">残り${open.filter(t=>!t.done).length}件</small></h2>${open.map(card).join("")||'<p>残っている締め切りはありません。分掌のカレンダーに予定を入れて同期すると、ここに並びます。</p>'}
     ${done.length?`<button class="btn" data-a="doneTog" aria-expanded="${!!S.done}">${S.done?"済みを隠す":`済み ${done.length}件を見る`}</button>${S.done?done.map(card).join(""):""}`:""}</div>`;
 }
