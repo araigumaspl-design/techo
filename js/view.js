@@ -327,8 +327,8 @@ export const chips=(at,list,cur)=>`<div class="pre">${list.map(([n,v])=>`<button
 export function addSheet(g,t){
   A={g,due:t?t.due||"":TODAY,id:t?.id};
   sheet(top_(t?"やることを直す":g=="緊急"?"緊急タスクを追加":"やることを追加")+`<input id="newT" aria-label="内容" placeholder="${g=="緊急"?"例: 保護者へ電話":"例: プリントを印刷"}" enterkeyhint="done" value="${esc(t?.title||"")}">
-  ${g=="緊急"?"":chips("grp",[["学級","学級"],["校務分掌","校務分掌"]],g)+chips("due",[["今日まで",TODAY],["明日まで",add(TODAY,1)],[dow(TODAY)%6>4||!(dow(TODAY)%6)?"次の金曜まで":"金曜まで",add(mon(TODAY),[0,5,6].includes(dow(TODAY))?11:4)],["1週間後",add(TODAY,7)],["期限なし",""]],A.due)+`<input id="dueD" type="date" aria-label="期限の日付" value="${A.due}">`}
-  <div class="acts">${t?`<button class="btn danger" data-a="taskDel">削除</button>${g=="校務分掌"&&S.mode!="duty"?`<button class="btn" data-card="${esc(t.id)}">カードを見る</button>`:""}`:""}<button class="btn main" style="flex:1" data-a="saveT">${t?"保存":"追加する"}</button></div>`);
+  ${g=="緊急"?"":chips("grp",[["学級","学級"],["校務分掌","校務分掌"]],g)+chips("due",[["今日まで",TODAY],["明日まで",add(TODAY,1)],[dow(TODAY)%6>4||!(dow(TODAY)%6)?"次の金曜まで":"金曜まで",add(mon(TODAY),[0,5,6].includes(dow(TODAY))?11:4)],["1週間後",add(TODAY,7)],["期限なし",""]],A.due)+`<div class="acts"><input id="dueD" type="date" aria-label="期限の日付" value="${A.due}">${t?`<button class="btn danger" data-a="taskDel">削除</button>`:""}</div>`}
+  ${t&&g=="校務分掌"&&S.mode!="duty"?`<button class="btn" data-card="${esc(t.id)}">カードを見る</button>`:""}<button class="btn main" data-a="saveT">${t?"保存":"追加する"}</button>`);
   if(!t)$("newT").focus();
 }
 export function saveT(){
