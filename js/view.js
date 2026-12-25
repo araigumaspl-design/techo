@@ -327,16 +327,16 @@ export const chips=(at,list,cur)=>`<div class="pre">${list.map(([n,v])=>`<button
 export function addSheet(g,t){
   A={g,due:t?t.due||"":TODAY,id:t?.id};
   sheet(top_(t?"やることを直す":g=="緊急"?"緊急タスクを追加":"やることを追加")+`<input id="newT" aria-label="内容" placeholder="${g=="緊急"?"例: 保護者へ電話":"例: プリントを印刷"}" enterkeyhint="done" value="${esc(t?.title||"")}">
-  ${g=="緊急"?"":chips("grp",[["学級","学級"],["校務分掌","校務分掌"]],g)+chips("due",[["今日まで",TODAY],["明日まで",add(TODAY,1)],[dow(TODAY)%6>4||!(dow(TODAY)%6)?"次の金曜まで":"金曜まで",add(mon(TODAY),[0,5,6].includes(dow(TODAY))?11:4)],["1週間後",add(TODAY,7)],["期限なし",""]],A.due)+`<div class="acts"><input id="dueD" type="date" aria-label="期限の日付" value="${A.due}"><input id="dueH" type="time" aria-label="時刻(なくてもよい)" value="${t?.time||""}"></div>`}
+  ${g=="緊急"?"":chips("grp",[["学級","学級"],["校務分掌","校務分掌"]],g)+chips("due",[["今日まで",TODAY],["明日まで",add(TODAY,1)],[dow(TODAY)%6>4||!(dow(TODAY)%6)?"次の金曜まで":"金曜まで",add(mon(TODAY),[0,5,6].includes(dow(TODAY))?11:4)],["1週間後",add(TODAY,7)],["期限なし",""]],A.due)+`<input id="dueD" type="date" aria-label="期限の日付" value="${A.due}">`}
   <div class="acts">${t?`<button class="btn danger" data-a="taskDel">削除</button>${g=="校務分掌"&&S.mode!="duty"?`<button class="btn" data-card="${esc(t.id)}">カードを見る</button>`:""}`:""}<button class="btn main" style="flex:1" data-a="saveT">${t?"保存":"追加する"}</button></div>`);
   if(!t)$("newT").focus();
 }
 export function saveT(){
   const v=$("newT").value.trim();if(!v){$("newT").focus();return}
   if(A.g=="緊急")D.urgent.push({id:uid("u"),title:v});
-  else{const h=A.due?$("dueH").value:"";let t=D.tasks.find(x=>x.id==A.id);
+  else{let t=D.tasks.find(x=>x.id==A.id);
     if(!t)D.tasks.push(t={id:uid("t"),done:false});
-    Object.assign(t,{group:A.g,title:v,due:A.due||null});if(h)t.time=h;else delete t.time}
+    Object.assign(t,{group:A.g,title:v,due:A.due||null})}
   flush();close();draw();
 }
 // カレンダーから来た締め切りは、手帳では書き換えない。Googleカレンダーのその日を開く
