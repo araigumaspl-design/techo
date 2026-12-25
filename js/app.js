@@ -2,7 +2,7 @@
 import{ALL,TODAY,D,S,uid,copy,esc,add,dow,md,mon,fyOf,WD,tick,freeze,past,slotsOf,slotNow,slotNext,badTimes,toggleTask,findTask,has,gone,get,note,setNote,history,status,LONG,longAt,sname,yearOf,setYear,version,weekData,weeksOf,yearSeen,moveSub,exFor,exText}from"./model.js";
 import{open,flush,merge,purge,oldest,backup,readBackup,pending,wipe}from"./store.js";
 import{cfg,busy,ready as syncReady,register,sync,forget}from"./sync.js";
-import{$,SHARE,K,B,P,A,openSet,komaCheck,head,here,grades,goalPaint,draw,fit,paint,chip,toast,close,sheet,top_,dayMenu,setDay,snap,undo,swap,PRE,picker,drawP,commit,addSheet,saveT,taskSheet,evSheet,syncSheet,joinSheet,openMemo,step,go,mode}from"./view.js";
+import{$,SHARE,K,B,P,A,openSet,komaCheck,head,here,grades,goalPaint,draw,fit,paint,chip,toast,close,sheet,top_,dayMenu,setDay,snap,undo,swap,PRE,picker,drawP,commit,addSheet,saveT,taskSheet,evSheet,syncSheet,joinSheet,openMemo,step,go,mode,monthDay}from"./view.js";
 import{buildPdf}from"./pdf.js";
 
 let typing,ready,job,bk,mine=false;
@@ -63,7 +63,7 @@ const ACT={
   pdf(){S.edit=false;mode("pdf")},pdfWeek(){const m=mon(S.date);return makePdf([m],`週案_${m}.pdf`)},
   pdfYear(){sheet(top_("年度をまとめてPDFにする")+`<p class="lead">1週間を1枚にして、4月から3月までを1つのファイルにします。</p><div class="pre">${years().map(y=>`<button class="btn main num" data-ypdf="${y}">${y}年度</button>`).join("")}</div>`)},
   pdfGo(){if(ready)give(ready)},pdfStop(){job=null;close()},
-  more(){const y=yearSeen();sheet(top_("メニュー")+(S.update?`<button class="btn main" data-a="renew">新しい版に更新する</button>`:"")+`<div class="acts"><button class="btn" style="flex:1" data-a="hours">年間時数</button><button class="btn" style="flex:1" data-a="set">設定</button></div><p class="lab">見る年度</p><div class="pre">${years().map(n=>`<button class="btn num" data-fy="${n}" aria-pressed="${n==y}">${n}年度</button>`).join("")}</div>`)},
+  more(){const y=yearSeen();sheet(top_("メニュー")+(S.update?`<button class="btn main" data-a="renew">新しい版に更新する</button>`:"")+`<div class="menu"><button class="btn" data-a="hours">年間時数</button><button class="btn" data-a="set">設定</button><button class="btn" data-a="month">月間カレンダー</button></div><p class="lab">見る年度</p><div class="pre">${years().map(n=>`<button class="btn num" data-fy="${n}" aria-pressed="${n==y}">${n}年度</button>`).join("")}</div>`)},
   async renew(){if(await flush()){mine=true;S.update.postMessage("go")}},
   async bkOut(){if(await flush())give({blob:new Blob([backup()],{type:"application/json"}),name:`週案手帳_${TODAY}.json`,save:true})},
   bkIn(){const f=document.createElement("input");f.type="file";f.accept=".json,application/json";f.onchange=async()=>{try{bk=readBackup(await f.files[0].text());
@@ -76,6 +76,7 @@ const ACT={
     <div class="ini">${Object.keys(D.subs).filter(n=>!D.subs[n].off&&n!="その他"&&D.subs[n].to!="-").map(n=>`<label>${esc(sname(n))}<input type="number" inputmode="decimal" min="0" step="any" data-ini="${esc(n)}" value="${(init||{})[n]||""}"></label>`).join("")}</div><button class="btn main" data-a="initGo">決定</button>`)},
   initGo(){const y=yearSeen(),o={...yearOf(y).init};document.querySelectorAll("[data-ini]").forEach(e=>{if(+e.value>0)o[e.dataset.ini]=+e.value;else delete o[e.dataset.ini]});const s=$("iD").value;setYear(y,{start:s>`${y}-04-01`&&s<=`${y+1}-03-31`?s:"",init:o});flush();close();draw()},
   start(){const y=fyOf(TODAY),g=+document.querySelector("[data-sg][aria-pressed=true]").dataset.sg;setYear(y,{grade:g||1,toku:g?0:1,goal:{},klass:$("sK").value.trim(),start:TODAY.slice(5)>"04-14"||TODAY.slice(5)<"04"?TODAY:"",init:{}});flush();first=false;close();openSet();S.pane="kihon";mode("set");toast("まず、基本時間割を入れてください")},
+  month(){close();if(S.mode!="month")S.month=S.date.slice(0,7);mode("month")},thisMonth(){S.month=TODAY.slice(0,7);draw()},
   hours(){close();const y=yearSeen();if(fyOf(S.date)!=y)S.date=S.date.slice(5)<"04"?y+"-04-01":y+1+"-03-31";mode("hours")},set(){close();openSet();mode("set")},spTog(){const k=S.memo;if(D.nosp[k])delete D.nosp[k];else D.nosp[k]=1;flush();draw()},unhold(){S.held=null;draw()},close(){if(first)return hello();ACT.pdfStop()},hello(){hello()},subUp(){ACT.subMove(-1)},subDown(){ACT.subMove(1)},subMove(n){moveSub($("ren").dataset.id,n);flush();draw()},pOk(){commit()},saveT,
   exAdd(){exEdit(e=>e.w.push(newEx([])));flush();draw()},
   addTask(){addSheet(S.f||"学級")},addUrg(){addSheet("緊急")},addEv(){evSheet()},
@@ -153,7 +154,7 @@ document.addEventListener("click",e=>{
   if(v=q("sg"))return press("sg",v);
   if(v=q("rg")){D.range=v;flush();return press("rg",v)}
   if(v=q("ypdf"))return yearPdf(+v);
-  if(v=q("fy")){const y=+v;close();S.date=y==fyOf(TODAY)?TODAY:y<fyOf(TODAY)?`${y+1}-03-15`:`${y}-04-08`;S.memo=null;return S.mode=="set"?mode("week"):draw()}
+  if(v=q("fy")){const y=+v;close();S.date=y==fyOf(TODAY)?TODAY:y<fyOf(TODAY)?`${y+1}-03-15`:`${y}-04-08`;S.memo=null;S.month=S.date.slice(0,7);return S.mode=="set"?mode("week"):draw()}
   if(v=q("sethue")){const i=v.lastIndexOf("|"),n=v.slice(0,i);D.subs[n].h=+v.slice(i+1);D.subs[n].c=Math.max(D.subs[n].c,.75);if(rename()===false)return;flush();close();return draw()}
   if(v=q("card")){close();if(S.mode!="duty")S.back="day";mode("duty");const t=findTask(v);if(t&&past(t)){S.done=true;draw()}const c=document.querySelector(`.card[data-id="${CSS.escape(v)}"]`);c?.scrollIntoView({block:"center"});c?.classList.add("flash");return}
   if(e.target.closest("#ov"))return;
@@ -186,6 +187,7 @@ document.addEventListener("click",e=>{
   if(v=q("urg")){const i=D.urgent.findIndex(t=>t.id==v),[t]=D.urgent.splice(i,1);flush();draw();return toast("完了にしました",()=>D.urgent.splice(i,0,t))}
   if(S.held&&!q("cell")&&e.target.closest("main")){S.held=null;return draw()}
   if(v=q("menu"))return dayMenu(v);
+  if(v=q("md"))return monthDay(v);
   if(S.edit){
     if(v=q("cell")){if(S.held){if(S.held==v){S.held=null;draw()}else swap(S.held,v);return}return picker(v)}
     if(q("gone"))return toast("上の「下校」を別の教科に変えると、ここも使えます");
@@ -235,8 +237,8 @@ document.addEventListener("keydown",e=>{
     return focusCell(k)}
   const dx={ArrowLeft:-1,ArrowRight:1}[e.key]||0,dy={ArrowUp:-1,ArrowDown:1}[e.key]||0;
   if(S.edit&&(dy||dx&&S.mode=="week")){e.preventDefault();return moveCell(k,dx,dy)}
-  if(S.memo||!["week","day","pdf"].includes(S.mode))return;
-  if(dx)go(dx);else if(e.key=="t"||e.key=="T")ACT.today();
+  if(S.memo||!["week","day","pdf","month"].includes(S.mode))return;
+  if(dx)go(dx);else if(e.key=="t"||e.key=="T")ACT[S.mode=="month"?"thisMonth":"today"]();
 });
 const focusCell=k=>document.querySelector(`[data-cell="${CSS.escape(k)}"]`)?.focus();
 // 矢印で隣のコマへ。まだどこも選んでいなければ、今日か週のはじめから
@@ -277,7 +279,7 @@ let sw=null;
 const swEnd=()=>{if(sw?.on){$("mn").style.transform="";document.body.classList.remove("swiping")}sw=null};
 document.addEventListener("pointerdown",e=>{
   if(!e.isPrimary)return swEnd();sw=null;
-  if(e.button>0||S.edit||S.memo||!$("ov").hidden||!["week","day","pdf"].includes(S.mode)||!e.target.closest("main")||e.target.closest("input,textarea,select"))return;
+  if(e.button>0||S.edit||S.memo||!$("ov").hidden||!["week","day","pdf","month"].includes(S.mode)||!e.target.closest("main")||e.target.closest("input,textarea,select"))return;
   // スクロールバーをつかんだときは動かさない
   if(e.pointerType=="mouse"&&(e.offsetX>e.target.clientWidth&&e.target.scrollHeight>e.target.clientHeight))return;
   sw={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};
