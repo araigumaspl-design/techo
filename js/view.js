@@ -73,7 +73,16 @@ export function fit(){
   const c=document.querySelector(".col");
   if(c){const o=[...c.dataset.o].map(Number),n=o.filter(x=>x).length||1,b=o.length-n;let B=34,L=(c.clientHeight-b*B)/n;if(L<66){B=27;L=(c.clientHeight-b*B)/n}
     L=Math.max(L,40);c.classList.toggle("t1",L<74);c.classList.toggle("sx",L<64);c.style.gridTemplateRows=o.map(x=>x?L+"px":B+"px").join(" ");c.style.setProperty("--cl",Math.max(1,Math.floor((L-44)/25)));c.style.setProperty("--cs",Math.max(1,Math.floor((L-55)/22)))}
+  fitMonth();
   shrink();
+}
+// 月間のマス。全部入れば全部出す。入らないときは最後の1行を「他○件」にして、行事と締切に半分ずつ割り当てる(余りは締切が先)
+function fitMonth(){
+  document.querySelectorAll(".mo-n").forEach(v=>{
+    v.querySelector(".mo-r")?.remove();const e=[...v.querySelectorAll(".mo-e")],t=[...v.querySelectorAll(".mo-t")],all=e.length+t.length;
+    [...e,...t].forEach(x=>x.hidden=false);const n=Math.max(1,Math.floor((v.clientHeight+1)/17));if(!v.clientHeight||all<=n)return;
+    const s=n-1,nt=Math.min(t.length,Math.max(Math.ceil(s/2),s-e.length)),ne=Math.min(e.length,s-nt);
+    e.slice(ne).concat(t.slice(nt)).forEach(x=>x.hidden=true);const r=document.createElement("b");r.className="mo-r";r.textContent=`他${all-ne-nt}件`;v.append(r)});
 }
 export function dayCol(){
   const d=S.date,x=status(d),sl=slotsOf(d);
@@ -87,7 +96,9 @@ export function month(){
   const days=monthDays(S.month),lead=(dow(days[0])+6)%7,weeks=Math.ceil((lead+days.length)/7),all=tasksAll(),blank=n=>'<div class="mo-x"></div>'.repeat(n);
   const cells=days.map(d=>{const{events:e,dues:q}=dayItems(d,all),w=dow(d),x=status(d),h=holidays(d),v=vacName(d),late=d<TODAY;
     const c=h.length?"hol":v||x.t=="off"?"off":"",why=h.join("、")||v||(x.t=="off"?x.why:"");
-    return`<button class="mo-d num ${c} ${w==6?"sat":w==0?"sun":""}${d==TODAY?" today":""}" data-md="${d}" aria-label="${mdw(d)}${d==TODAY?" 今日":""}${why?" "+esc(why):""}${e.length?` 行事${e.length}件`:""}${q.length?` 締切${q.length}件${late?" 期限超過":""}`:""}"><b>${+d.slice(8)}</b><span class="mo-e">${e.length?`<i>行事${e.length}</i>`:""}</span><span class="mo-t${late?" late":""}">${q.length?`<i>締切${q.length}</i>`:""}</span></button>`}).join("");
+    // 名前は全部並べておき、入る行数は fit() で決める。幅の狭い画面では件数だけを出す
+    const names=e.map(a=>`<i class="mo-e">${esc(a.title)}</i>`).join("")+q.map(t=>`<i class="mo-t${late?" late":""}">${esc(t.title)}</i>`).join("");
+    return`<button class="mo-d num ${c} ${w==6?"sat":w==0?"sun":""}${d==TODAY?" today":""}" data-md="${d}" aria-label="${mdw(d)}${d==TODAY?" 今日":""}${why?" "+esc(why):""}${e.length?` 行事${e.length}件`:""}${q.length?` 締切${q.length}件${late?" 期限超過":""}`:""}"><b>${+d.slice(8)}</b><span class="mo-n">${names}</span><span class="mo-c mo-e">${e.length?`<i>行事${e.length}</i>`:""}</span><span class="mo-c mo-t${late?" late":""}">${q.length?`<i>締切${q.length}</i>`:""}</span></button>`}).join("");
   return`<div class="month" data-m="${S.month}"><div class="mo-g" style="grid-template-rows:28px repeat(${weeks},minmax(68px,1fr))">${[1,2,3,4,5,6,0].map(w=>`<div class="mo-w ${w==6?"sat":w==0?"sun":""}">${WD[w]}</div>`).join("")}${blank(lead)}${cells}${blank(weeks*7-lead-days.length)}</div>
     <p class="mo-k"><span class="k-hol">祝日</span><span class="k-off">長期休業・休み</span></p></div>`;
 }
