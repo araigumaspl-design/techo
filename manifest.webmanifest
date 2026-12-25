@@ -1,0 +1,12 @@
+{
+  "name": "週案手帳",
+  "short_name": "週案手帳",
+  "lang": "ja",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eeeae0",
+  "theme_color": "#eeeae0",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}
