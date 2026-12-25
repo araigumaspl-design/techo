@@ -1,10 +1,12 @@
 // 端末内への保存。記録1件 = {id, v:中身(JSON), t:変更時刻, s:1なら送信ずみ}。消した記録は v:null の印として残し、同期で伝える。
 // 画面は D を直接書きかえる。ここでは D を記録に並べ、保存ずみの記録と違うものだけを書く。
-import{D,blank,setYear,version}from"./model.js";
+import{D,SUBS,blank,setYear,version}from"./model.js";
 
 let db,wiped=false,recs=new Map,chain=Promise.resolve(),chan,onRemote=()=>{},onError=()=>{};
 const done=r=>new Promise((ok,ng)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
 const J=JSON.stringify;
+// 後の版で増えた教科。時刻1で足して、ほかの端末で直した内容が必ず勝つようにする
+const LATE="自立活動",sameName=()=>Object.entries(D.subs).some(([k,u])=>k!=LATE&&u.n==LATE);
 
 function flat(){
   const o=new Map,set=(k,v)=>o.set(k,J(v));
@@ -83,7 +85,10 @@ async function apply(l){
   const del=[];for(const k of["pl|","bs|"])if(l.some(r=>r.v&&r.id.startsWith(k)))for(const[id,o]of recs)if(o.t==1&&!o.s&&id.startsWith(k)&&!l.some(r=>r.id==id))del.push(id);
   await tx(l,del);del.forEach(id=>recs.delete(id));l.forEach(r=>{recs.set(r.id,r);put(r.id,r.v)});
   // 最後の1件は残っていないと画面が作れないので、消すのは入れたあと
-  del.forEach(id=>put(id,null));return l.length;
+  del.forEach(id=>put(id,null));
+  // 同じ名前の教科を自分で足した手帳を受け取ったら、手をつけていない初期値のほうは引っこめる
+  const late=recs.get("sb|"+LATE);if(late?.t==1&&sameName()){await tx([],[late.id]);recs.delete(late.id);delete D.subs[LATE]}
+  return l.length;
 }
 export async function merge(rows){
   if(!await flush())return-1;let n=0;const was=D.purge;
@@ -162,6 +167,7 @@ export async function open(name,h){
     Object.assign(D,{plans:[],bases:[],subs:{}});
     for(const x of all){recs.set(x.id,x);if(x.v!=null)put(x.id,x.v)}
     if(!D.plans.length||!D.bases.length||!Object.keys(D.subs).length){const b=blank();for(const k in b)if(!Object.keys(D[k]).length)D[k]=b[k]}
+    if(!recs.has("sb|"+LATE)&&!sameName()){const r={id:"sb|"+LATE,v:J({...SUBS()[LATE],o:(D.subs["学活"]?.o??98)+.5}),t:1,s:0};await tx([r],[],true);recs.set(r.id,r);put(r.id,r.v)}
     return!Object.keys(D.yr).length;
   }finally{
     if(window.BroadcastChannel){chan=new BroadcastChannel(name);chan.onmessage=e=>{
