@@ -731,7 +731,8 @@ function drawCellBody(ctx, row, cell, plan, x, y, w, h) {
   ctx.rect(x + 0.5, y + 0.5, w - 1, h - 1);
   ctx.clip();
 
-  if (cell === null || cell === undefined) {
+  // コマがない所と、下校より後ろは同じ斜線
+  if (cell === null || cell === undefined || cell.gone) {
     ctx.fillStyle = '#f8f8f8';
     ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = '#bbbbbb';
@@ -740,15 +741,6 @@ function drawCellBody(ctx, row, cell, plan, x, y, w, h) {
     ctx.moveTo(x + w, y);
     ctx.lineTo(x, y + h);
     ctx.stroke();
-    ctx.restore();
-    return;
-  }
-
-  if (cell.gone) {
-    ctx.fillStyle = '#dddddd';
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = '#444444';
-    drawFitText(ctx, '下校', x + w / 2, y + h / 2, w - 12, Math.min(24, h * 0.55), { bold: false });
     ctx.restore();
     return;
   }

@@ -23,7 +23,7 @@ export function cell(d,sl,i,pos="",paper){
   const s=sl[i],k=d+"|"+s.id,wk=S.mode=="week"&&d==TODAY&&!S.edit,isN=wk&&s.id==slotNow(),nx=wk&&s.id==slotNext();
   const c=(S.memo==k?" sel":"")+(isN?" now":"")+(nx?" nxt":"")+(d==TODAY&&S.mode=="week"?" today":"");
   if(!has(s,d))return`<div class="none" style="${pos}"></div>`;
-  if(gone(d,sl,i))return`<div class="goneCell${c}" style="${pos}" ${s.lesson?`data-gone="1"`:""}>${chip([{s:"下校"}])}</div>`;
+  if(gone(d,sl,i))return`<div class="none goneCell" style="${pos}" ${s.lesson?`data-gone="1"`:""}></div>`;
   const tg=isN?'<span class="tag">いま</span>':nx?'<span class="tag">つぎ</span>':"";
   const sp=isSp(d,s),m=exAt(d,s),nb=`<button class="note${sp&&!m?" hs":""}" data-note="${k}" aria-label="${md(d)} ${esc(full(s))} 備考${sp?" 特別支援学級の子が入る":""}${m?" 交換 "+esc(exText(m)):""}">${sp&&!m?"<i>特</i>":""}<span>${esc(note(d,s.id))}</span></button>`;
   if(!s.lesson)return`<div class="brk${c}" style="${pos}">${nb}${tg}</div>`;
