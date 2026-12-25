@@ -147,7 +147,7 @@ function exPane(y){
 }
 
 // 設定
-export const PANES={koma:"コマ割り",kyoka:"教科",kihon:"基本時間割",yasumi:"長期休業・休みの日",cal:"カレンダー",hoka:"そのほか",data:"データ",lic:"ライセンス"};
+export const PANES={koma:"コマ割り",kyoka:"教科",kihon:"基本時間割",yasumi:"長期休業・休みの日",cal:"カレンダー",hoka:"そのほか",data:"データ",lic:"この手帳について"};
 export let K,B;
 export const FROM=()=>[["今週から",mon(TODAY)],["来週から",add(mon(TODAY),7)],["4月から",add(mon(fyOf(TODAY)+1+"-03-31"),7)]].filter((x,i,a)=>a.findIndex(y=>y[1]==x[1])==i);
 export const openSet=()=>{S.vy=fyOf(TODAY);S.vd={};K={from:mon(TODAY),slots:copy(version(D.plans,TODAY).slots)};B={from:mon(TODAY),t:copy(version(D.bases,TODAY).t)}};
@@ -207,7 +207,7 @@ export function settings(){
     <h3>古い年度の記録</h3><p class="num">${y}年度と${y-1}年度の記録は残します。${old?`${old}年度の記録があります。PDFを保存してから消せます。`:"それより前の記録はありません。"}</p>
     ${old?`<div class="acts num"><button class="btn" data-a="oldPdf">${old}年度のPDFを作る</button><button class="btn danger" data-a="purge" ${ok?"":"disabled"}>${old}年度の記録を消す</button></div>`:""}
     <h3>この端末から手帳を消す</h3><p>PCを返すときや、買いかえるときに使います。消えるのはこの端末の中だけで、スプレッドシートの記録と、ほかの端末は変わりません。</p><div class="acts"><button class="btn danger" data-a="wipe">この端末から全部消す</button></div>`}
-  if(S.pane=="lic")h=`<h2>ライセンス</h2><p>この手帳は、設計と実装はClaude、PDFの部品とQAはAntigravity、そのほか諸々はGPTの力を借りて、作者が作ったものです。</p><p>どうぞご自由にお使いください。<br>自分で使うために手を加えるのも歓迎です。<br>ただし、ほかの方に渡したいときは、トラブル防止のため、作者までお声かけください。</p><p>作り手はプロではありません。<br>ときどきアプリが機嫌を損ねるかもしれないので、大切な記録は控えも残しておいていただけると助かります。</p><p>万一こわれたり、記録が消えたりしても、責任は負えません。</p>`;
+  if(S.pane=="lic")h=`<h2>この手帳について</h2><p>この手帳は、現役の教員がAIの力を借りて制作したものです。</p><h3>ご利用にあたって</h3><p>どうぞご自由にお使いください。<br>ご自身が使いやすいように手を加えることも歓迎です。<br>ただし、ほかの方に配布する際は、トラブル防止のため、事前に作者までお声かけください。</p><h3>お願い</h3><p>作者は、ソフトウェア開発の専門家ではありません。<br>ときどきアプリが機嫌を損ねることもあるかもしれませんので、大切な記録は別途控えを残しておくことをおすすめします。</p><p>なお、不具合やデータの消失など、本アプリの利用によって生じた損害については、作者は責任を負いかねます。あらかじめご了承ください。</p><h3>おわりに</h3><p>日々の仕事を、少しでも楽に、少しでも快適に。</p><p>この手帳が、先生方の毎日の小さな助けになれば幸いです。</p>`;
   return`<div class="set"><nav aria-label="設定">${Object.entries(PANES).map(([k,n])=>`<button data-pane="${k}" aria-current="${S.pane==k}">${n}</button>`).join("")}</nav><div class="pane">${h}</div></div>`;
 }
 export function pdf(){
