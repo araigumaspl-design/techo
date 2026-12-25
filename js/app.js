@@ -1,8 +1,8 @@
 // 操作と起動
-import{ALL,TODAY,D,S,uid,copy,esc,add,dow,md,mon,fyOf,WD,tick,freeze,slotsOf,slotNow,slotNext,badTimes,toggleTask,findTask,has,gone,get,note,setNote,history,status,LONG,longAt,sname,yearOf,setYear,version,weekData,weeksOf,yearSeen,moveSub,exFor,exText}from"./model.js";
+import{ALL,TODAY,D,S,uid,copy,esc,add,dow,md,mon,fyOf,WD,tick,freeze,past,slotsOf,slotNow,slotNext,badTimes,toggleTask,findTask,has,gone,get,note,setNote,history,status,LONG,longAt,sname,yearOf,setYear,version,weekData,weeksOf,yearSeen,moveSub,exFor,exText}from"./model.js";
 import{open,flush,merge,purge,oldest,backup,readBackup,pending,wipe}from"./store.js";
 import{cfg,busy,ready as syncReady,register,sync,forget}from"./sync.js";
-import{$,SHARE,K,B,P,A,openSet,komaCheck,head,here,draw,fit,paint,chip,toast,close,sheet,top_,dayMenu,setDay,snap,undo,swap,PRE,picker,drawP,commit,addSheet,saveT,evSheet,syncSheet,joinSheet,openMemo,step,go,mode}from"./view.js";
+import{$,SHARE,K,B,P,A,openSet,komaCheck,head,here,draw,fit,paint,chip,toast,close,sheet,top_,dayMenu,setDay,snap,undo,swap,PRE,picker,drawP,commit,addSheet,saveT,taskSheet,evSheet,syncSheet,joinSheet,openMemo,step,go,mode}from"./view.js";
 import{buildPdf}from"./pdf.js";
 
 let typing,ready,job,bk,mine=false;
@@ -47,7 +47,8 @@ const kAdd=l=>{const last=[...K.slots].sort((a,b)=>a.end.localeCompare(b.end)).p
   K.ed=true;K.slots.push({id:uid("s"),name:l?"":"新しい時間",lesson:l,start:t(h,m+5),end:t(h,m+(l?50:20)),days:[...ALL]});draw();const p=document.querySelector(".pane");p.scrollTop=p.scrollHeight};
 const ACT={
   week(){mode("week")},day(){mode("day")},prev(){go(-1)},next(){go(1)},today(){S.date=TODAY;S.memo=S.held=null;draw()},here(){S.date=TODAY;mode("day")},
-  duty(){if(S.mode=="duty")return mode(S.back||"week");S.back=S.mode=="day"?"day":"week";mode("duty")},doneTog(){S.done=!S.done;draw()},
+  duty(){if(S.mode=="duty")return mode(S.back||"week");S.back=S.mode=="day"?"day":"week";mode("duty")},doneTog(){S.done=!S.done;draw()},doneTTog(){S.doneT=!S.doneT;draw()},
+  taskDel(){const i=D.tasks.findIndex(x=>x.id==A.id);if(i<0)return close();const[t]=D.tasks.splice(i,1);flush();close();draw();toast("やることを削除しました",()=>D.tasks.splice(i,0,t))},
   theme(){const v=document.body.dataset.appTheme=="dark"?"light":"dark";document.body.dataset.appTheme=v;try{localStorage.setItem("planner-theme",v)}catch{}head()},
   edit(){S.edit=true;S.memo=null;S.undo=[];draw()},editEnd(){clearDrag();$("toast").hidden=true;S.edit=false;S.held=null;draw()},undo(){undo();draw()},
   reset(){sheet(top_("基本時間割に戻す")+`<p class="lead">教科だけが戻ります。備考は残ります。</p><div class="acts">${S.mode=="day"?`<button class="btn" style="flex:1" data-reset="day">${md(S.date)}だけ</button>`:""}<button class="btn main" style="flex:1" data-reset="week">${md(mon(S.date))}の週ぜんぶ</button></div>`)},
@@ -154,6 +155,7 @@ document.addEventListener("click",e=>{
   if(v=q("ypdf"))return yearPdf(+v);
   if(v=q("fy")){const y=+v;close();S.date=y==fyOf(TODAY)?TODAY:y<fyOf(TODAY)?`${y+1}-03-15`:`${y}-04-08`;S.memo=null;return S.mode=="set"?mode("week"):draw()}
   if(v=q("sethue")){const i=v.lastIndexOf("|"),n=v.slice(0,i);D.subs[n].h=+v.slice(i+1);D.subs[n].c=Math.max(D.subs[n].c,.75);if(rename()===false)return;flush();close();return draw()}
+  if(v=q("card")){close();if(S.mode!="duty")S.back="day";mode("duty");const t=findTask(v);if(t&&past(t)){S.done=true;draw()}const c=document.querySelector(`.card[data-id="${CSS.escape(v)}"]`);c?.scrollIntoView({block:"center"});c?.classList.add("flash");return}
   if(e.target.closest("#ov"))return;
   // 画面
   if(v=q("pane")){S.pane=v;return draw()}
@@ -180,7 +182,7 @@ document.addEventListener("click",e=>{
   if(v=q("ev"))return evSheet(D.events.find(x=>x.id==v));
   if((v=q("f"))!=null){S.f=v;draw();document.querySelector(".tks").parentNode.scrollTop=0;return}
   if(v=q("task")){const r=toggleTask(v);if(!r)return;flush();draw();if(r.done)toast("完了にしました",r.undo);return}
-  if(v=q("card")){S.back="day";mode("duty");S.done=S.done||!!findTask(v)?.done;draw();const c=document.querySelector(`.card[data-id="${CSS.escape(v)}"]`);c?.scrollIntoView({block:"center"});c?.classList.add("flash");return}
+  if(v=q("edit"))return taskSheet(v);
   if(v=q("urg")){const i=D.urgent.findIndex(t=>t.id==v),[t]=D.urgent.splice(i,1);flush();draw();return toast("完了にしました",()=>D.urgent.splice(i,0,t))}
   if(S.held&&!q("cell")&&e.target.closest("main")){S.held=null;return draw()}
   if(v=q("menu"))return dayMenu(v);
