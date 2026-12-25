@@ -340,8 +340,9 @@ a.btn{color:inherit;text-decoration:none}a.btn.main{color:var(--on-accent)}
 .card.done{opacity:.6}.card.done h3 .ed>span:not(.dl){text-decoration:line-through double}
 .card.flash{box-shadow:0 0 0 3px var(--accent)}
 /* ホーム画面から開いたとき、iPadOSが上の端をぼかすのを防ぐ。上の端に色の付いた固定の帯があると、ぼかしが出ない */
+/* 実機(iPad縦)では帯の下まで少し隠れ、上のボタンの縁が切れたので、帯の高さより下へ余分に下げる */
 #top{display:none}
-@media(display-mode:standalone){#top{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),12px);background:var(--bg);z-index:50}header{margin-top:4px}}
+@media(display-mode:standalone){#top{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),12px);background:var(--bg);z-index:50}header{margin-top:14px;height:54px;padding-block:2px 4px}}
 /* 教科交換。上の段は左がクラスの授業、右が行き先。行き先の見出しと備考欄は、間に線のないひとつの枠 */
 .les.ex{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .les.ex>.chip{grid-area:1/1}
