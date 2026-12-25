@@ -60,12 +60,17 @@ export const taskKind=name=>/分掌/.test(name)?"分掌締切":/学級/.test(nam
 const sig=e=>{let h=5381;for(const c of e.cal+"|"+e.date+"|"+e.title)h=(h*33^c.codePointAt(0))>>>0;return"h"+h.toString(36)};
 export const tasksAll=()=>D.tasks.concat(D.events.filter(e=>!e.local&&TK[cal(e).kind]&&cal(e).sync&&cal(e).show).map(e=>{
   const ks=e.uid?[e.uid,sig(e)]:[sig(e)];
-  return{id:"cal:"+ks[0],ks,group:TK[cal(e).kind],title:e.title,due:e.date,time:e.time,memo:e.memo||"",done:ks.some(k=>D.ck[k])}}));
+  return{id:"cal:"+ks[0],ks,group:TK[cal(e).kind],title:e.title,due:e.date,time:e.time,memo:e.memo||"",...ckOf(ks)}}));
+// チェックの印の値は完了した日。前の版の印(1)は、日付なしの完了として扱う
+const ckOf=ks=>{const v=ks.map(k=>D.ck[k]).find(Boolean);return{done:!!v,doneAt:typeof v=="string"?v:""}};
+// 完了した当日は一覧に二重線で残し、翌日から「済み」にしまう
+export const past=t=>t.done&&t.doneAt!=TODAY;
+export const byDue=(a,b)=>(a.due||"9").localeCompare(b.due||"9")||(a.time||"").localeCompare(b.time||"");
 export const findTask=id=>tasksAll().find(t=>t.id==id);
 // 完了の切り替え。カレンダーの予定は書きかえず、手帳側に印を残す
 export function toggleTask(id){
   const t=findTask(id);if(!t)return null;const done=!t.done;
-  const set=v=>{if(!t.ks){const o=D.tasks.find(x=>x.id==id);if(o)o.done=v}else{for(const k of t.ks)delete D.ck[k];if(v)D.ck[t.ks[0]]=1}};
+  const set=v=>{if(!t.ks){const o=D.tasks.find(x=>x.id==id);if(o){o.done=v;if(v)o.doneAt=TODAY;else delete o.doneAt}}else{for(const k of t.ks)delete D.ck[k];if(v)D.ck[t.ks[0]]=TODAY}};
   set(done);return{done,undo:()=>set(!done)};
 }
 

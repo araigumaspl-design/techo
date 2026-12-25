@@ -127,7 +127,7 @@ main{flex:1;min-height:0;padding:0 10px;display:flex}
 .tk>span:nth-child(2){flex:1}
 .dl{font-size:13px;font-weight:700;border-radius:5px;padding:2px 6px;color:var(--sub);white-space:nowrap}
 .dl.late{background:var(--red-bg);color:var(--red-ink)}.dl.soon{background:var(--amber-bg);color:var(--amber-ink)}
-.tk.done{color:var(--sub);text-decoration:line-through}.tk.done .box{background:var(--sub);border-color:var(--sub);color:var(--sheet)}
+.tk.done{color:var(--sub);text-decoration:line-through double}.tk.done .box{background:var(--sub);border-color:var(--sub);color:var(--sheet)}
 
 /* 備考 */
 .memo{padding:8px 12px 10px;gap:8px;box-shadow:inset 0 0 0 3px var(--accent)}
@@ -329,10 +329,12 @@ header .btn[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .card{display:grid;grid-template-columns:48px minmax(0,1fr);background:var(--cell);border:1px solid var(--line);border-radius:10px;padding:8px 14px 10px 2px}
 .card .tick{align-self:start}
 .card h3{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:19px;min-height:44px}
-.card h3>span:not(.dl){flex:1 1 220px}
+.card .ed{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:100%;min-height:44px;text-align:left}
+.card .ed>span:not(.dl){flex:1 1 220px}
+a.btn{color:inherit;text-decoration:none}a.btn.main{color:var(--on-accent)}
 .card h3 time{font-weight:800}
 .card p{margin:4px 0 0!important;font-size:16px!important;color:var(--ink)!important;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;-webkit-user-select:text;user-select:text}
-.card.done{opacity:.6}.card.done h3>span:not(.dl){text-decoration:line-through}
+.card.done{opacity:.6}.card.done h3 .ed>span:not(.dl){text-decoration:line-through double}
 .card.flash{box-shadow:0 0 0 3px var(--accent)}
 /* ホーム画面から開いたとき、iPadOSが上の端をぼかすのを防ぐ。上の端に色の付いた固定の帯があると、ぼかしが出ない */
 #top{display:none}

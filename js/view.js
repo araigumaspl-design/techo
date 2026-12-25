@@ -1,5 +1,5 @@
 // 画面の組み立て
-import{ALL,CLOCK,D,S,STD,TODAY,WD,add,badTimes,copy,diff,dow,esc,evs,f1,full,fyOf,get,gone,has,history,homeAt,hot,hours,hue,isSp,LONG,longAt,md,mdw,mon,note,number,parse,per,setNote,slotAt,slotNext,slotNow,slotsOf,sname,spSub,status,TK,tasksAll,t0,toD,uid,version,weekData,yearOf,yearSeen,exAt,exFor,exText,tmOf}from"./model.js";
+import{ALL,CLOCK,D,S,STD,TODAY,WD,add,badTimes,copy,diff,dow,esc,evs,f1,full,fyOf,get,gone,has,history,homeAt,hot,hours,hue,isSp,LONG,longAt,md,mdw,mon,note,number,parse,per,setNote,slotAt,slotNext,slotNow,slotsOf,sname,spSub,status,TK,tasksAll,findTask,past,byDue,t0,toD,uid,version,weekData,yearOf,yearSeen,exAt,exFor,exText,tmOf}from"./model.js";
 import{flush,oldest,pending}from"./store.js";
 import{cfg,busy}from"./sync.js";
 import{PAGE,drawWeek}from"./pdf.js";
@@ -84,11 +84,11 @@ export function dayCol(){
 export function dl(t){
   if(t.done)return"";if(!t.due)return`<span class="dl">期限なし</span>`;
   const n=diff(t.due,TODAY);
-  return`<span class="dl num ${n<0?"late":n<2?"soon":""}">${n<0?-n+"日超過":n==0?"今日まで":md(t.due)+" あと"+n+"日"}</span>`;
+  const h=t.time?" "+t0(t.time):"";
+  return`<span class="dl num ${n<0?"late":n<2?"soon":""}">${n<0?-n+"日超過":n==0?"今日"+h+"まで":md(t.due)+h+" あと"+n+"日"}</span>`;
 }
-export const task=t=>`<button class="tk ${t.done?"done":""}" data-task="${esc(t.id)}" aria-pressed="${t.done}"><span class="box">${ic.chk}</span><span>${esc(t.title)}</span>${dl(t)}</button>`;
-// 分掌は押し間違いを防ぐため、チェックは左の四角だけ。文字を押すと締切の画面のカードへ
-export const duty=t=>`<div class="tk split ${t.done?"done":""}"><button class="tick" data-task="${esc(t.id)}" aria-pressed="${t.done}" aria-label="${esc(t.title)}を完了にする"><span class="box">${ic.chk}</span></button><button class="go" data-card="${esc(t.id)}"><span>${esc(t.title)}</span>${dl(t)}</button></div>`;
+// 丸の所で完了(二重線)、文字の所で日時や題名を直す
+export const task=t=>`<div class="tk split ${t.done?"done":""}"><button class="tick" data-task="${esc(t.id)}" aria-pressed="${t.done}" aria-label="${esc(t.title)}を完了にする"><span class="box">${ic.chk}</span></button><button class="go" data-edit="${esc(t.id)}"><span>${esc(t.title)}</span>${dl(t)}</button></div>`;
 export function agenda(){
   let h="";
   for(let i=0;i<8;i++){const d=add(S.date,i),e=evs(d);if(!e.length&&i)continue;
@@ -96,16 +96,17 @@ export function agenda(){
   return`<section class="pan"><div class="ph"><h2>行事・予定</h2><small>この日から1週間</small><span class="grow"></span><button class="btn" data-a="addEv">${ic.plus}追加</button></div><div class="sc">${h}</div></section>`;
 }
 export function tasks(){
-  const all=tasksAll(),g=n=>all.filter(t=>t.group==n).sort((a,b)=>a.done-b.done||(a.due||"9").localeCompare(b.due||"9"));
-  return`<section class="pan"><div class="ph"><h2>やること</h2><span class="grow"></span><div class="seg tabs">${[["すべて",""],["学級","学級"],["校務","校務分掌"]].map(([n,v])=>`<button data-f="${v}" aria-pressed="${S.f==v}">${n}${v&&hot(v)?`<em class="num" aria-label="今日までか期限切れ${hot(v)}件">${hot(v)}</em>`:""}</button>`).join("")}</div><button class="btn" data-a="addTask">${ic.plus}追加</button></div><div class="sc"><div class="tks">${["学級","校務分掌"].filter(n=>!S.f||S.f==n).map(n=>`<div><h3>${n} <span class="num">残り${g(n).filter(t=>!t.done).length}件</span></h3>${g(n).map(n=="校務分掌"?duty:task).join("")}</div>`).join("")}</div></div></section>`;
+  const all=tasksAll(),g=n=>all.filter(t=>t.group==n),shown=["学級","校務分掌"].filter(n=>!S.f||S.f==n);
+  const open=n=>g(n).filter(t=>!past(t)).sort((a,b)=>a.done-b.done||byDue(a,b)),old=n=>g(n).filter(past).sort((a,b)=>(b.doneAt||"").localeCompare(a.doneAt||"")||byDue(b,a));
+  const m=shown.reduce((n,x)=>n+old(x).length,0);
+  return`<section class="pan"><div class="ph"><h2>やること</h2><span class="grow"></span><div class="seg tabs">${[["すべて",""],["学級","学級"],["校務","校務分掌"]].map(([n,v])=>`<button data-f="${v}" aria-pressed="${S.f==v}">${n}${v&&hot(v)?`<em class="num" aria-label="今日までか期限切れ${hot(v)}件">${hot(v)}</em>`:""}</button>`).join("")}</div><button class="btn" data-a="addTask">${ic.plus}追加</button></div><div class="sc"><div class="tks">${shown.map(n=>`<div><h3>${n} <span class="num">残り${g(n).filter(t=>!t.done).length}件</span></h3>${open(n).concat(S.doneT?old(n):[]).map(task).join("")}</div>`).join("")}${m?`<button class="btn" data-a="doneTTog" aria-expanded="${!!S.doneT}">${S.doneT?"済みを隠す":`済み ${m}件を見る`}</button>`:""}</div></div></section>`;
 }
-const byDue=(a,b)=>(a.due||"9").localeCompare(b.due||"9")||(a.time||"").localeCompare(b.time||"");
 export const openDuty=()=>tasksAll().filter(t=>t.group=="校務分掌"&&!t.done).sort(byDue);
 export function duties(){
-  const all=tasksAll().filter(t=>t.group=="校務分掌"),open=all.filter(t=>!t.done).sort(byDue),done=all.filter(t=>t.done).sort((a,b)=>byDue(b,a));
+  const all=tasksAll().filter(t=>t.group=="校務分掌"),open=all.filter(t=>!past(t)).sort((a,b)=>a.done-b.done||byDue(a,b)),done=all.filter(past).sort((a,b)=>byDue(b,a));
   const card=t=>`<article class="card ${t.done?"done":""}" data-id="${esc(t.id)}"><button class="tick" data-task="${esc(t.id)}" aria-pressed="${t.done}" aria-label="${esc(t.title)}を完了にする"><span class="box">${ic.chk}</span></button>
-    <div><h3><time class="num">${t.due?mdw(t.due):"期限なし"}${t.time?" "+t0(t.time):""}</time><span>${esc(t.title)}</span>${dl(t)}</h3>${t.memo?`<p>${esc(t.memo)}</p>`:""}</div></article>`;
-  return`<div class="pane duty"><h2>校務分掌の締め切り <small class="num">残り${open.length}件</small></h2>${open.map(card).join("")||'<p>残っている締め切りはありません。分掌のカレンダーに予定を入れて同期すると、ここに並びます。</p>'}
+    <div><h3><button class="ed" data-edit="${esc(t.id)}"><time class="num">${t.due?mdw(t.due):"期限なし"}${t.time?" "+t0(t.time):""}</time><span>${esc(t.title)}</span>${dl(t)}</button></h3>${t.memo?`<p>${esc(t.memo)}</p>`:""}</div></article>`;
+  return`<div class="pane duty"><h2>校務分掌の締め切り <small class="num">残り${open.filter(t=>!t.done).length}件</small></h2>${open.map(card).join("")||'<p>残っている締め切りはありません。分掌のカレンダーに予定を入れて同期すると、ここに並びます。</p>'}
     ${done.length?`<button class="btn" data-a="doneTog" aria-expanded="${!!S.done}">${S.done?"済みを隠す":`済み ${done.length}件を見る`}</button>${S.done?done.map(card).join(""):""}`:""}</div>`;
 }
 export function memo(){
@@ -321,17 +322,29 @@ export function commit(){
 // 追加
 export let A;
 export const chips=(at,list,cur)=>`<div class="pre">${list.map(([n,v])=>`<button class="btn" data-${at}="${v}" aria-pressed="${v==cur}">${n}</button>`).join("")}</div>`;
-export function addSheet(g){
-  A={g,due:TODAY};
-  sheet(top_(g=="緊急"?"緊急タスクを追加":"やることを追加")+`<input id="newT" aria-label="内容" placeholder="${g=="緊急"?"例: 保護者へ電話":"例: プリントを印刷"}" enterkeyhint="done">
-  ${g=="緊急"?"":chips("grp",[["学級","学級"],["校務分掌","校務分掌"]],g)+chips("due",[["今日まで",TODAY],["明日まで",add(TODAY,1)],[dow(TODAY)%6>4||!(dow(TODAY)%6)?"次の金曜まで":"金曜まで",add(mon(TODAY),[0,5,6].includes(dow(TODAY))?11:4)],["1週間後",add(TODAY,7)],["期限なし",""]],TODAY)+`<input id="dueD" type="date" aria-label="期限の日付" value="${TODAY}">`}
-  <button class="btn main" data-a="saveT">追加する</button>`);
-  $("newT").focus();
+export function addSheet(g,t){
+  A={g,due:t?t.due||"":TODAY,id:t?.id};
+  sheet(top_(t?"やることを直す":g=="緊急"?"緊急タスクを追加":"やることを追加")+`<input id="newT" aria-label="内容" placeholder="${g=="緊急"?"例: 保護者へ電話":"例: プリントを印刷"}" enterkeyhint="done" value="${esc(t?.title||"")}">
+  ${g=="緊急"?"":chips("grp",[["学級","学級"],["校務分掌","校務分掌"]],g)+chips("due",[["今日まで",TODAY],["明日まで",add(TODAY,1)],[dow(TODAY)%6>4||!(dow(TODAY)%6)?"次の金曜まで":"金曜まで",add(mon(TODAY),[0,5,6].includes(dow(TODAY))?11:4)],["1週間後",add(TODAY,7)],["期限なし",""]],A.due)+`<div class="acts"><input id="dueD" type="date" aria-label="期限の日付" value="${A.due}"><input id="dueH" type="time" aria-label="時刻(なくてもよい)" value="${t?.time||""}"></div>`}
+  <div class="acts">${t?`<button class="btn danger" data-a="taskDel">削除</button>${g=="校務分掌"&&S.mode!="duty"?`<button class="btn" data-card="${esc(t.id)}">カードを見る</button>`:""}`:""}<button class="btn main" style="flex:1" data-a="saveT">${t?"保存":"追加する"}</button></div>`);
+  if(!t)$("newT").focus();
 }
 export function saveT(){
   const v=$("newT").value.trim();if(!v){$("newT").focus();return}
-  if(A.g=="緊急")D.urgent.push({id:uid("u"),title:v});else D.tasks.push({id:uid("t"),group:A.g,title:v,due:A.due||null,done:false});
+  if(A.g=="緊急")D.urgent.push({id:uid("u"),title:v});
+  else{const h=A.due?$("dueH").value:"";let t=D.tasks.find(x=>x.id==A.id);
+    if(!t)D.tasks.push(t={id:uid("t"),done:false});
+    Object.assign(t,{group:A.g,title:v,due:A.due||null});if(h)t.time=h;else delete t.time}
   flush();close();draw();
+}
+// カレンダーから来た締め切りは、手帳では書き換えない。Googleカレンダーのその日を開く
+export function taskSheet(id){
+  const t=findTask(id);if(!t)return;
+  if(!t.ks)return addSheet(t.group,t);
+  const[y,m,d]=t.due.split("-").map(Number);
+  sheet(top_("締め切りの予定")+`<p><b>${esc(t.title)}</b><br><span class="num">${mdw(t.due)}${t.time?" "+t0(t.time):""} ・ ${t.group}</span></p>
+  <p class="lead">Googleカレンダーの予定です。日時や題名を直すとき、消すときは、カレンダーで行ってから、手帳の「同期」を押してください。</p>
+  <a class="btn main" href="https://calendar.google.com/calendar/r/day/${y}/${m}/${d}" target="_blank" rel="noopener">Googleカレンダーでこの日を開く</a>${t.group=="校務分掌"&&S.mode!="duty"?`<button class="btn" data-card="${esc(t.id)}">カードを見る</button>`:""}`);
 }
 export function evSheet(e){
   A={ev:e?.id};e??={title:"",date:S.date,time:""};

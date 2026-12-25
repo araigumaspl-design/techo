@@ -11,7 +11,7 @@ function flat(){
   for(const k in D.ch)set("ch|"+k,D.ch[k]);
   for(const d in D.notes)for(const s in D.notes[d])if(D.notes[d][s])set(`nt|${d}|${s}`,D.notes[d][s]);
   for(const k in D.nosp)set("ns|"+k,1);
-  for(const k in D.ck)set("st|ck:"+k,1); // 締め切りのチェック
+  for(const k in D.ck)set("st|ck:"+k,D.ck[k]); // 締め切りのチェック
   for(const d in D.day)set("dy|"+d,D.day[d]);
   for(const e of D.events)set((e.local?"ev|":"gc|")+e.id,e); // gc はGoogleカレンダーの控え。送らず、バックアップにも入れない
   for(const t of D.tasks)set("tk|"+t.id,t);
