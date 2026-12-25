@@ -207,7 +207,7 @@ export function settings(){
     <h3>古い年度の記録</h3><p class="num">${y}年度と${y-1}年度の記録は残します。${old?`${old}年度の記録があります。PDFを保存してから消せます。`:"それより前の記録はありません。"}</p>
     ${old?`<div class="acts num"><button class="btn" data-a="oldPdf">${old}年度のPDFを作る</button><button class="btn danger" data-a="purge" ${ok?"":"disabled"}>${old}年度の記録を消す</button></div>`:""}
     <h3>この端末から手帳を消す</h3><p>PCを返すときや、買いかえるときに使います。消えるのはこの端末の中だけで、スプレッドシートの記録と、ほかの端末は変わりません。</p><div class="acts"><button class="btn danger" data-a="wipe">この端末から全部消す</button></div>`}
-  if(S.pane=="lic")h=`<h2>ライセンス</h2><p>この手帳は、作者がClaudeの力を借りて作ったものです。</p><p>どうぞ自由に使ってください。自分で使うために手を加えるのも歓迎です。ほかの方に渡したいときは、そのまま配らず、作者まで声をかけてください。</p><p>大切に作っていますが、作り手はプロではありません。ときどきアプリが機嫌を損ねるかもしれないので、大事な記録は控えも残しておいていただけると安心です。</p><p>万一こわれたり、記録が消えたりしても、責任は負えません。</p>`;
+  if(S.pane=="lic")h=`<h2>ライセンス</h2><p>この手帳は、設計と実装はClaude、PDFの部品とQAはAntigravity、そのほか諸々はGPTの力を借りて、作者が作ったものです。</p><p>どうぞご自由にお使いください。<br>自分で使うために手を加えるのも歓迎です。<br>ただし、ほかの方に渡したいときは、トラブル防止のため、作者までお声かけください。</p><p>作り手はプロではありません。<br>ときどきアプリが機嫌を損ねるかもしれないので、大切な記録は控えも残しておいていただけると助かります。</p><p>万一こわれたり、記録が消えたりしても、責任は負えません。</p>`;
   return`<div class="set"><nav aria-label="設定">${Object.entries(PANES).map(([k,n])=>`<button data-pane="${k}" aria-current="${S.pane==k}">${n}</button>`).join("")}</nav><div class="pane">${h}</div></div>`;
 }
 export function pdf(){
