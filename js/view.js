@@ -1,5 +1,5 @@
 // 画面の組み立て
-import{ALL,CLOCK,D,S,STD,TODAY,WD,add,badTimes,copy,diff,dow,esc,evs,f1,full,fyOf,get,gone,has,history,homeAt,hot,hours,hue,isSp,LONG,longAt,md,mdw,mon,note,number,parse,per,setNote,slotAt,slotNext,slotNow,slotsOf,sname,spSub,status,TK,tasksAll,findTask,past,byDue,t0,toD,uid,version,weekData,yearOf,yearSeen,exAt,exFor,exText,tmOf}from"./model.js";
+import{ALL,CLOCK,D,S,STD,TODAY,WD,add,badTimes,copy,diff,dow,esc,evs,f1,full,fyOf,get,gone,has,history,homeAt,hot,hours,hue,isSp,LONG,longAt,md,mdw,mon,note,number,parse,per,setNote,slotAt,slotNext,slotNow,slotsOf,sname,spSub,status,TK,tasksAll,findTask,past,addMonth,monthDays,dayItems,holidays,vacName,byDue,t0,toD,uid,version,weekData,yearOf,yearSeen,exAt,exFor,exText,tmOf}from"./model.js";
 import{flush,oldest,pending}from"./store.js";
 import{cfg,busy}from"./sync.js";
 import{PAGE,drawWeek}from"./pdf.js";
@@ -80,6 +80,25 @@ export function dayCol(){
   if(x.t!="on")return`<div class="dayoff">${x.t=="off"?"休み":"授業のない日"}<small>${x.t=="off"?esc(x.why):""}</small><small>授業日にするときは、上の日付を押します</small></div>`;
   const now=d==TODAY&&slotNow(),nx=d==TODAY&&slotNext();
   return`<div class="col" data-o="${sl.map(s=>+s.lesson).join("")}">${sl.map((s,i)=>`<div class="row ${s.id==now&&!S.memo?"now":""}">${rl(s,"",1)}${cell(d,sl,i)}${s.id==now?'<span class="tag">いま</span>':s.id==nx?'<span class="tag">つぎ</span>':""}</div>`).join("")}</div>`;
+}
+// 月間カレンダー。月曜始まりで、その月の週の数だけ段を作る
+const ym=m=>`${+m.slice(0,4)}年${+m.slice(5)}月`;
+export function month(){
+  const days=monthDays(S.month),lead=(dow(days[0])+6)%7,weeks=Math.ceil((lead+days.length)/7),all=tasksAll(),blank=n=>'<div class="mo-x"></div>'.repeat(n);
+  const cells=days.map(d=>{const{events:e,dues:q}=dayItems(d,all),w=dow(d),x=status(d),h=holidays(d),v=vacName(d),late=d<TODAY;
+    const c=h.length?"hol":v||x.t=="off"?"off":"",why=h.join("、")||v||(x.t=="off"?x.why:"");
+    return`<button class="mo-d num ${c} ${w==6?"sat":w==0?"sun":""}${d==TODAY?" today":""}" data-md="${d}" aria-label="${mdw(d)}${d==TODAY?" 今日":""}${why?" "+esc(why):""}${e.length?` 行事${e.length}件`:""}${q.length?` 締切${q.length}件${late?" 期限超過":""}`:""}"><b>${+d.slice(8)}</b><span class="mo-e">${e.length?`<i>行事${e.length}</i>`:""}</span><span class="mo-t${late?" late":""}">${q.length?`<i>締切${q.length}</i>`:""}</span></button>`}).join("");
+  return`<div class="month" data-m="${S.month}"><div class="mo-g" style="grid-template-rows:28px repeat(${weeks},minmax(68px,1fr))">${[1,2,3,4,5,6,0].map(w=>`<div class="mo-w ${w==6?"sat":w==0?"sun":""}">${WD[w]}</div>`).join("")}${blank(lead)}${cells}${blank(weeks*7-lead-days.length)}</div>
+    <p class="mo-k"><span class="k-hol">祝日</span><span class="k-off">長期休業・休み</span></p></div>`;
+}
+// 日付を押したときの内訳。見るだけで、直すのは1日の画面で
+export function monthDay(d){
+  const{events:e,dues:q}=dayItems(d),x=status(d),h=holidays(d),v=vacName(d),why=h.length?h:v?[v]:x.t=="off"&&x.why?[x.why]:[];
+  const ev=e.map(a=>`<li><time class="num">${a.time?t0(a.time):"終日"}</time><span>${esc(a.title)}</span>${a.type=="予定"?"<em>自分</em>":""}</li>`).join("");
+  const du=q.map(t=>`<li class="${d<TODAY?"late":""}"><time class="num">${t.time?t0(t.time):"終日"}</time><span>${gm(t)}${esc(t.title)}</span><em>${t.group=="校務分掌"?"校務":t.group}</em></li>`).join("");
+  sheet(top_(`${toD(d).getFullYear()}年 ${mdw(d)}`)+`<div class="mo-l">${why.length?`<p class="lead">${esc(why.join("、"))}</p>`:""}
+    ${e.length?`<h3 class="mo-e num">行事 ${e.length}件</h3><ul>${ev}</ul>`:""}${q.length?`<h3 class="mo-t num ${d<TODAY?"late":""}">締切 ${q.length}件${d<TODAY?"(期限超過)":""}</h3><ul>${du}</ul>`:""}${e.length||q.length?"":'<p class="lead">行事も締切もありません。</p>'}</div>
+    <button class="btn main" data-open="${d}">この日を開く</button>`);
 }
 export function dl(t){
   if(t.done)return"";if(!t.due)return`<span class="dl">期限なし</span>`;
@@ -241,12 +260,13 @@ const dutyBtn=()=>{const n=hot("校務分掌");return`<button class="btn" data-a
 export function head(){
   $("here").innerHTML=S.edit?"":here();$("here").classList.toggle("off",S.edit||!["week","day"].includes(S.mode));
   const M=S.mode,w=M=="week"||M=="pdf",m=mon(S.date),dk=document.body.dataset.appTheme=="dark",main=M=="week"||M=="day";
-  $("hd").className=S.edit?"edit":"";
-  const nav=`<button class="btn icon" data-a="prev" aria-label="前へ">${ic.l}</button><h1 class="num">${yearSeen()!=fyOf(TODAY)?`<small>${yearSeen()}年度</small>`:""}${w?`${md(m)} – ${md(add(m,6))}`:S.edit?mdw(S.date):`<button data-menu="${S.date}" aria-label="${mdw(S.date)} 授業日と休みの切り替え">${mdw(S.date)}</button>`}</h1><button class="btn icon" data-a="next" aria-label="次へ">${ic.r}</button>`;
+  $("hd").className=S.edit?"edit":M=="month"?"mon":"";
+  const mo=M=="month";
+  const nav=`<button class="btn icon" data-a="prev" aria-label="${mo?"前の月":"前へ"}">${ic.l}</button><h1 class="num">${!mo&&yearSeen()!=fyOf(TODAY)?`<small>${yearSeen()}年度</small>`:""}${mo?ym(S.month):w?`${md(m)} – ${md(add(m,6))}`:S.edit?mdw(S.date):`<button data-menu="${S.date}" aria-label="${mdw(S.date)} 授業日と休みの切り替え">${mdw(S.date)}</button>`}</h1><button class="btn icon" data-a="next" aria-label="${mo?"次の月":"次へ"}">${ic.r}</button>${mo?`<button class="btn" data-a="thisMonth">今月</button>`:""}`;
   $("hd").innerHTML=S.edit?`${nav}<div><p><b>日課を変更中</b></p><p>${S.held?"入れ替え先のコマを押してください":"短く押す:教科を変える 長く押す:入れ替え"}</p></div><span class="grow"></span>
     ${S.held?`<button class="btn" data-a="unhold">選ぶのをやめる</button>`:""}<button class="btn" data-a="undo" ${S.undo.length?"":"disabled"} aria-label="元に戻す">${ic.undo}<span class="wide">元に戻す</span></button><button class="btn" data-a="reset">基本に戻す</button><button class="btn main" data-a="editEnd">終わる</button>`
-  :`<div class="seg"><button data-a="week" aria-pressed="${M=="week"}">1週間</button><button data-a="day" aria-pressed="${M=="day"}">1日</button></div>${main||M=="pdf"?nav:`<h1>${M=="set"?"設定":M=="duty"?"分掌":"年間時数"}</h1>`}${main?`<button class="btn" data-a="today">今日</button>${dutyBtn()}<span class="grow wide">${here()}</span><span class="grow slim"></span><button class="btn" data-a="edit">${ic.swap}日課変更</button>`:`<span class="grow"></span>${M=="duty"?dutyBtn():""}`}
-    <button class="btn" data-a="pdf" aria-label="週案をPDFにする">PDF</button><button class="btn" data-a="sync" aria-label="同期">${ic.sync}<span class="wide">同期</span></button>
+  :`<div class="seg"><button data-a="week" aria-pressed="${M=="week"}">1週間</button><button data-a="day" aria-pressed="${M=="day"}">1日</button></div>${main||M=="pdf"||mo?nav:`<h1>${M=="set"?"設定":M=="duty"?"分掌":"年間時数"}</h1>`}${main?`<button class="btn" data-a="today">今日</button>${dutyBtn()}<span class="grow wide">${here()}</span><span class="grow slim"></span><button class="btn" data-a="edit">${ic.swap}日課変更</button>`:`<span class="grow"></span>${M=="duty"?dutyBtn():""}`}
+    ${mo?"":`<button class="btn" data-a="pdf" aria-label="週案をPDFにする">PDF</button>`}<button class="btn" data-a="sync" aria-label="同期">${ic.sync}<span class="wide">同期</span></button>
     <button class="btn icon" data-a="theme" aria-label="${dk?"ライト":"ダーク"}にする">${dk?ic.sun:ic.moon}</button><button class="btn icon" data-a="more" aria-label="メニュー${S.update?" 新しい版があります":""}">${ic.more}${S.update?"<u class=\"new\"></u>":""}</button>`;
 }
 export function urgent(){
@@ -263,7 +283,7 @@ export function draw(){
   document.body.classList.toggle("editing",S.edit);
   document.body.style.paddingBottom=["week","day"].includes(S.mode)?"":"10px";
   head();urgent();
-  $("mn").innerHTML=S.mode=="week"?week():S.mode=="day"?`<div class="day">${dayCol()}<div class="right">${S.memo?memo():agenda()+tasks()}</div></div>`:S.mode=="hours"?hoursView():S.mode=="duty"?duties():S.mode=="pdf"?pdf():settings();
+  $("mn").innerHTML=S.mode=="week"?week():S.mode=="day"?`<div class="day">${dayCol()}<div class="right">${S.memo?memo():agenda()+tasks()}</div></div>`:S.mode=="month"?month():S.mode=="hours"?hoursView():S.mode=="duty"?duties():S.mode=="pdf"?pdf():settings();
   fit();if(S.mode=="pdf")paint();if(S.mode=="set"&&S.pane=="koma")komaCheck();
   document.querySelectorAll(".week,.col,.sc,.pane").forEach((e,i)=>e.scrollTop=sc[i]||0);
 }
@@ -392,5 +412,5 @@ export function openMemo(k){
 export function step(n){
   const[d,s]=S.memo.split("|"),sl=slotsOf(d),l=sl.filter((q,i)=>has(q,d)&&!gone(d,sl,i)),q=l[l.findIndex(x=>x.id==s)+n];if(q)openMemo(d+"|"+q.id);
 }
-export const go=n=>{S.date=add(S.date,S.mode=="day"?n:n*7);S.memo=S.held=null;draw()};
+export const go=n=>{if(S.mode=="month")S.month=addMonth(S.month,n);else S.date=add(S.date,S.mode=="day"?n:n*7);S.memo=S.held=null;draw()};
 export const mode=m=>{S.mode=m;S.memo=S.from=S.held=null;draw()};

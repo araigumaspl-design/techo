@@ -40,7 +40,7 @@ export const setYear=(fy,o)=>{D.yr[fy]={...yearOf(fy),...o}};
 export const S={mode:"week",date:TODAY,edit:false,memo:null,from:null,held:null,f:"",undo:[],pane:"koma"};
 
 // いま見ている年度。1週間の表示では、週のまん中(木曜)で決める
-export const yearSeen=()=>fyOf(["week","pdf"].includes(S.mode)?add(mon(S.date),3):S.date);
+export const yearSeen=()=>fyOf(S.mode=="month"?S.month+"-01":["week","pdf"].includes(S.mode)?add(mon(S.date),3):S.date);
 // 教科の並べ替え
 export function moveSub(id,n){
   const l=Object.keys(D.subs),i=l.indexOf(id),j=i+n;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];
@@ -124,6 +124,14 @@ export const tmOf=(id,fy=yearSeen())=>{const t=D.subs[id]?.tm||"";return t=="交
 // 特別支援学級の子が入る授業か
 export const spSub=(d,s)=>s.lesson&&get(d,s.id).some(p=>D.subs[p.s]?.sp),isSp=(d,s)=>spSub(d,s)&&!D.nosp[d+"|"+s.id];
 export const hot=n=>tasksAll().filter(t=>t.group==n&&!t.done&&t.due&&t.due<=TODAY).length;
+// 月の表示。m は "2027-01"
+export const addMonth=(m,n)=>{const d=toD(m+"-01");d.setMonth(d.getMonth()+n);return key(d).slice(0,7)};
+export const monthDays=m=>{const o=[];for(let d=m+"-01";d.startsWith(m);d=add(d,1))o.push(d);return o};
+// 締め切りは週の表示の「締切」と同じく、済んでいないものを日付で数える。行事は行事・連絡の欄に出るもののうち、祝日を除く
+export const dayItems=(d,all=tasksAll())=>({events:evs(d).filter(e=>e.type!="祝日"),dues:all.filter(t=>t.due==d&&!t.done).sort(byDue)});
+export const holidays=d=>raw(d).filter(e=>e.type=="祝日").map(e=>e.title);
+// 長期休業などの期間の名前。期間中でも授業日にした日は出さない
+export const vacName=d=>status(d).t=="on"?"":D.vac.find(v=>v[1]<=d&&d<=v[2])?.[0]||"";
 // 備考がどの教科のことか。交換で教えに行く時間は行き先の教科、ほかはクラスの授業
 export function noteSubs(d,q){
   const m=exAt(d,q);if(m&&D.subs[m.to])return[m.to];
