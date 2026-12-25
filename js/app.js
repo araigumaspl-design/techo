@@ -1,5 +1,5 @@
 // 操作と起動
-import{ALL,TODAY,D,S,uid,copy,esc,add,dow,md,mon,fyOf,WD,tick,freeze,past,slotsOf,slotNow,slotNext,badTimes,toggleTask,findTask,has,gone,get,note,setNote,history,status,LONG,longAt,sname,yearOf,setYear,version,weekData,weeksOf,yearSeen,moveSub,exFor,exText}from"./model.js";
+import{ALL,TODAY,D,S,uid,copy,esc,add,dow,md,mon,fyOf,WD,tick,freeze,past,slotsOf,slotNow,slotNext,badTimes,toggleTask,findTask,has,gone,get,note,setNote,history,status,LONG,longAt,sname,yearOf,setYear,version,weekData,weeksOf,yearSeen,moveSub,exFor,exText,hot}from"./model.js";
 import{open,flush,merge,purge,oldest,backup,readBackup,pending,wipe}from"./store.js";
 import{cfg,busy,ready as syncReady,register,sync,forget}from"./sync.js";
 import{$,SHARE,K,B,P,A,openSet,komaCheck,head,here,grades,goalPaint,draw,fit,paint,chip,toast,close,sheet,top_,dayMenu,setDay,snap,undo,swap,PRE,picker,drawP,commit,addSheet,saveT,taskSheet,evSheet,syncSheet,joinSheet,openMemo,step,go,mode,monthDay}from"./view.js";
@@ -47,7 +47,7 @@ const kAdd=l=>{const last=[...K.slots].sort((a,b)=>a.end.localeCompare(b.end)).p
   K.ed=true;K.slots.push({id:uid("s"),name:l?"":"新しい時間",lesson:l,start:t(h,m+5),end:t(h,m+(l?50:20)),days:[...ALL]});draw();const p=document.querySelector(".pane");p.scrollTop=p.scrollHeight};
 const ACT={
   week(){mode("week")},day(){mode("day")},prev(){go(-1)},next(){go(1)},today(){S.date=TODAY;S.memo=S.held=null;draw()},here(){S.date=TODAY;mode("day")},
-  duty(){if(S.mode=="duty")return mode(S.back||"week");S.back=S.mode=="day"?"day":"week";mode("duty")},doneTog(){S.done=!S.done;draw()},doneTTog(){S.doneT=!S.doneT;draw()},
+  duty(){close();mode("duty")},doneTog(){S.done=!S.done;draw()},doneTTog(){S.doneT=!S.doneT;draw()},
   taskDel(){const i=D.tasks.findIndex(x=>x.id==A.id);if(i<0)return close();const[t]=D.tasks.splice(i,1);flush();close();draw();toast("やることを削除しました",()=>D.tasks.splice(i,0,t))},
   theme(){const v=document.body.dataset.appTheme=="dark"?"light":"dark";document.body.dataset.appTheme=v;try{localStorage.setItem("planner-theme",v)}catch{}head()},
   edit(){S.edit=true;S.memo=null;S.undo=[];draw()},editEnd(){clearDrag();$("toast").hidden=true;S.edit=false;S.held=null;draw()},undo(){undo();draw()},
@@ -63,7 +63,7 @@ const ACT={
   pdf(){S.edit=false;mode("pdf")},pdfWeek(){const m=mon(S.date);return makePdf([m],`週案_${m}.pdf`)},
   pdfYear(){sheet(top_("年度をまとめてPDFにする")+`<p class="lead">1週間を1枚にして、4月から3月までを1つのファイルにします。</p><div class="pre">${years().map(y=>`<button class="btn main num" data-ypdf="${y}">${y}年度</button>`).join("")}</div>`)},
   pdfGo(){if(ready)give(ready)},pdfStop(){job=null;close()},
-  more(){const y=yearSeen();sheet(top_("メニュー")+(S.update?`<button class="btn main" data-a="renew">新しい版に更新する</button>`:"")+`<div class="menu"><button class="btn" data-a="hours">年間時数</button><button class="btn" data-a="set">設定</button><button class="btn" data-a="month">月間カレンダー</button></div><p class="lab">見る年度</p><div class="pre">${years().map(n=>`<button class="btn num" data-fy="${n}" aria-pressed="${n==y}">${n}年度</button>`).join("")}</div>`)},
+  more(){const y=yearSeen(),n=hot("校務分掌");sheet(top_("メニュー")+(S.update?`<button class="btn main" data-a="renew">新しい版に更新する</button>`:"")+`<div class="menu"><button class="btn" data-a="hours">年間時数</button><button class="btn" data-a="set">設定</button><button class="btn" data-a="month">月間カレンダー</button><button class="btn" data-a="duty" aria-label="分掌の締め切り${n?` 今日までか期限切れ${n}件`:""}">分掌${n?`<em class="cnt num">${n}</em>`:""}</button></div><p class="lab">見る年度</p><div class="pre">${years().map(n=>`<button class="btn num" data-fy="${n}" aria-pressed="${n==y}">${n}年度</button>`).join("")}</div>`)},
   async renew(){if(await flush()){mine=true;S.update.postMessage("go")}},
   async bkOut(){if(await flush())give({blob:new Blob([backup()],{type:"application/json"}),name:`週案手帳_${TODAY}.json`,save:true})},
   bkIn(){const f=document.createElement("input");f.type="file";f.accept=".json,application/json";f.onchange=async()=>{try{bk=readBackup(await f.files[0].text());
@@ -156,7 +156,7 @@ document.addEventListener("click",e=>{
   if(v=q("ypdf"))return yearPdf(+v);
   if(v=q("fy")){const y=+v;close();S.date=y==fyOf(TODAY)?TODAY:y<fyOf(TODAY)?`${y+1}-03-15`:`${y}-04-08`;S.memo=null;S.month=S.date.slice(0,7);return S.mode=="set"?mode("week"):draw()}
   if(v=q("sethue")){const i=v.lastIndexOf("|"),n=v.slice(0,i);D.subs[n].h=+v.slice(i+1);D.subs[n].c=Math.max(D.subs[n].c,.75);if(rename()===false)return;flush();close();return draw()}
-  if(v=q("card")){close();if(S.mode!="duty")S.back="day";mode("duty");const t=findTask(v);if(t&&past(t)){S.done=true;draw()}const c=document.querySelector(`.card[data-id="${CSS.escape(v)}"]`);c?.scrollIntoView({block:"center"});c?.classList.add("flash");return}
+  if(v=q("card")){close();mode("duty");const t=findTask(v);if(t&&past(t)){S.done=true;draw()}const c=document.querySelector(`.card[data-id="${CSS.escape(v)}"]`);c?.scrollIntoView({block:"center"});c?.classList.add("flash");return}
   if(e.target.closest("#ov"))return;
   // 画面
   if(v=q("pane")){S.pane=v;return draw()}

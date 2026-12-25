@@ -24,7 +24,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 
 /* 上の帯 */
 header{display:flex;align-items:center;gap:8px;padding:6px 10px;height:58px;flex:none}
-header h1{font-size:20px;line-height:1.2;margin:0 4px;font-weight:700;white-space:nowrap}
+header h1{font-size:20px;line-height:1.2;margin:0 4px;font-weight:700;white-space:nowrap;flex:none}
 .grow{flex:1}.grow.wide{display:flex;justify-content:center}@media(orientation:landscape){.slim{display:none}}
 .btn{min-height:44px;min-width:44px;padding:0 13px;border-radius:9px;background:var(--cell);display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;white-space:nowrap;flex:none}
 .btn:active{filter:brightness(.92)}
@@ -408,3 +408,7 @@ body[data-app-theme=dark]{--ev-bg:#1f4566;--ev-ink:#d8ecfd;--off-bg:#383e47}
 .mo-l li.late>span{color:var(--red)}
 header.mon h1{flex:none}
 @media(max-width:700px){header.mon{flex-wrap:wrap;height:auto;overflow:visible}.mo-d{padding:2px 1px}.mo-d>b{font-size:15px}.mo-n{display:none}.mo-d>.mo-c{display:flex}.mo-c i{font-size:11px;padding:0 2px}}
+
+/* 上の帯が入りきらないとき(fitHead) */
+header.tight{gap:4px;padding-inline:6px}header.tight h1{margin-inline:0}header.tight .btn{padding-inline:7px;gap:4px}header.tight .btn.icon{padding:0}header.tight .seg button{min-width:44px;padding-inline:6px}
+header.tight h1 small{display:block;width:max-content;font-size:11px;line-height:13px;margin:0 auto 1px;padding:0 5px}header.tight h1{text-align:center}

@@ -50,11 +50,25 @@ export function week(){
 // 長い教科名は枠に合わせて小さくする。11pxでも入らなければ2行にする
 export function shrink(root=document){
   const l=[...root.querySelectorAll(".chip>span,.exb>span")];
+  shrinkLabels(root);
   l.forEach(e=>{e.style.removeProperty("font-size");e.classList.remove("two")});
   const over=e=>e.scrollWidth>e.clientWidth||[...e.childNodes].some(n=>{if(n.nodeType!=3)return false;const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect().width>e.clientWidth-4});
   for(const e of l){if(!e.clientWidth||!over(e))continue;let px=parseFloat(getComputedStyle(e).fontSize);
     while(px>11&&over(e))e.style.setProperty("font-size",--px+"px","important");
     if(over(e)){e.classList.add("two");px=Math.min(13,Math.max(10,Math.floor(e.clientHeight/2.1)));e.style.setProperty("font-size",px+"px","important")}}
+}
+// 左の列の名前(中間タイムなど)と日付の見出しは、欄の幅に入るまで小さくする
+function shrinkLabels(root){
+  for(const e of root.querySelectorAll(".rl.b,.week .dh")){e.style.fontSize=e.style.whiteSpace="";if(!e.clientWidth)continue;
+    const wide=()=>e.scrollWidth>e.clientWidth||[...e.childNodes].some(n=>{if(n.nodeType!=3)return false;const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect().width>e.clientWidth-4});
+    let px=parseFloat(getComputedStyle(e).fontSize);while(px>9&&wide())e.style.fontSize=--px+"px";if(wide())e.style.whiteSpace="normal"}
+}
+// 上の帯に入りきらないときは、日付の文字を少し小さくし、次にボタンの間を詰める。幅の狭い画面は帯を横に流せるので触らない
+export function fitHead(){
+  const h=$("hd"),t=h.querySelector("h1");h.classList.remove("tight");if(!t)return;t.style.fontSize="";
+  if(getComputedStyle(h).overflowX!="visible")return;
+  let px=parseFloat(getComputedStyle(t).fontSize);const over=()=>h.scrollWidth>h.clientWidth,down=min=>{while(px>min&&over())t.style.fontSize=--px+"px"};
+  down(17);if(over())h.classList.add("tight");down(13);
 }
 // コマ数に合わせて、上下を縮めたり伸ばしたりして1画面に収める
 export function fit(){
@@ -74,6 +88,7 @@ export function fit(){
   if(c){const o=[...c.dataset.o].map(Number),n=o.filter(x=>x).length||1,b=o.length-n;let B=34,L=(c.clientHeight-b*B)/n;if(L<66){B=27;L=(c.clientHeight-b*B)/n}
     L=Math.max(L,40);c.classList.toggle("t1",L<74);c.classList.toggle("sx",L<64);c.style.gridTemplateRows=o.map(x=>x?L+"px":B+"px").join(" ");c.style.setProperty("--cl",Math.max(1,Math.floor((L-44)/25)));c.style.setProperty("--cs",Math.max(1,Math.floor((L-55)/22)))}
   fitMonth();
+  fitHead();
   shrink();
 }
 // 月間のマス。全部入れば全部出す。入らないときは最後の1行を「他○件」にして、行事と締切に半分ずつ割り当てる(余りは締切が先)
@@ -267,7 +282,6 @@ export function paint(){
   const x=c.getContext("2d");x.setTransform(z,0,0,z,0,0);drawWeek(x,weekData(mon(S.date)));
 }
 
-const dutyBtn=()=>{const n=hot("校務分掌");return`<button class="btn" data-a="duty" aria-pressed="${S.mode=="duty"}" aria-label="分掌の締め切り${n?` 今日までか期限切れ${n}件`:""}">分掌${n?`<em class="cnt num">${n}</em>`:""}</button>`};
 export function head(){
   $("here").innerHTML=S.edit?"":here();$("here").classList.toggle("off",S.edit||!["week","day"].includes(S.mode));
   const M=S.mode,w=M=="week"||M=="pdf",m=mon(S.date),dk=document.body.dataset.appTheme=="dark",main=M=="week"||M=="day";
@@ -276,9 +290,10 @@ export function head(){
   const nav=`<button class="btn icon" data-a="prev" aria-label="${mo?"前の月":"前へ"}">${ic.l}</button><h1 class="num">${!mo&&yearSeen()!=fyOf(TODAY)?`<small>${yearSeen()}年度</small>`:""}${mo?ym(S.month):w?`${md(m)} – ${md(add(m,6))}`:S.edit?mdw(S.date):`<button data-menu="${S.date}" aria-label="${mdw(S.date)} 授業日と休みの切り替え">${mdw(S.date)}</button>`}</h1><button class="btn icon" data-a="next" aria-label="${mo?"次の月":"次へ"}">${ic.r}</button>${mo?`<button class="btn" data-a="thisMonth">今月</button>`:""}`;
   $("hd").innerHTML=S.edit?`${nav}<div><p><b>日課を変更中</b></p><p>${S.held?"入れ替え先のコマを押してください":"短く押す:教科を変える 長く押す:入れ替え"}</p></div><span class="grow"></span>
     ${S.held?`<button class="btn" data-a="unhold">選ぶのをやめる</button>`:""}<button class="btn" data-a="undo" ${S.undo.length?"":"disabled"} aria-label="元に戻す">${ic.undo}<span class="wide">元に戻す</span></button><button class="btn" data-a="reset">基本に戻す</button><button class="btn main" data-a="editEnd">終わる</button>`
-  :`<div class="seg"><button data-a="week" aria-pressed="${M=="week"}">1週間</button><button data-a="day" aria-pressed="${M=="day"}">1日</button></div>${main||M=="pdf"||mo?nav:`<h1>${M=="set"?"設定":M=="duty"?"分掌":"年間時数"}</h1>`}${main?`<button class="btn" data-a="today">今日</button>${dutyBtn()}<span class="grow wide">${here()}</span><span class="grow slim"></span><button class="btn" data-a="edit">${ic.swap}日課変更</button>`:`<span class="grow"></span>${M=="duty"?dutyBtn():""}`}
+  :`<div class="seg"><button data-a="week" aria-pressed="${M=="week"}">1週間</button><button data-a="day" aria-pressed="${M=="day"}">1日</button></div>${main||M=="pdf"||mo?nav:`<h1>${M=="set"?"設定":M=="duty"?"分掌":"年間時数"}</h1>`}${main?`<button class="btn" data-a="today">今日</button><span class="grow wide">${here()}</span><span class="grow slim"></span><button class="btn" data-a="edit">${ic.swap}日課変更</button>`:`<span class="grow"></span>`}
     ${mo?"":`<button class="btn" data-a="pdf" aria-label="週案をPDFにする">PDF</button>`}<button class="btn" data-a="sync" aria-label="同期">${ic.sync}<span class="wide">同期</span></button>
     <button class="btn icon" data-a="theme" aria-label="${dk?"ライト":"ダーク"}にする">${dk?ic.sun:ic.moon}</button><button class="btn icon" data-a="more" aria-label="メニュー${S.update?" 新しい版があります":""}">${ic.more}${S.update?"<u class=\"new\"></u>":""}</button>`;
+  fitHead();
 }
 export function urgent(){
   const u=D.urgent,f=$("ur");f.hidden=!["week","day"].includes(S.mode);f.style.display=f.hidden?"none":"";f.className=u.length?"on":"";
