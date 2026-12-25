@@ -1,6 +1,6 @@
 'use strict';
 // アプリ本体を端末に控える。次の2行は tools/release.py が書く
-const VERSION = 'ec9e57ba5ffc';
+const VERSION = 'cd4f61616c1a';
 const FILES = ['./', 'app.css', 'icon.png', 'index.html', 'js/app.js', 'js/demo.js', 'js/model.js', 'js/pdf.js', 'js/store.js', 'js/sync.js', 'js/view.js', 'manifest.webmanifest'];
 
 const PREFIX = 'shuan-app-', CACHE = PREFIX + VERSION;
