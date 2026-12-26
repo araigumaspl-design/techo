@@ -215,9 +215,8 @@ export function senSheet(id){
   const subs=Object.keys(D.subs).filter(n=>{const x=D.subs[n];return!x.sen&&!x.del&&(n==N.b||!x.off&&(COURSE(n)||!(n in SUBS())))});
   sheet(top_(id?"受け持ちを変える":"受け持ちを追加")+`<p class="lab">教科</p><div class="subs">${subs.map(n=>`<button data-nb="${esc(n)}" aria-pressed="${n==N.b}" aria-label="${esc(sname(n))}">${chip([{s:n,r:"1"}])}</button>`).join("")}</div>
     <p class="lab">学年</p><div class="pre">${[1,2,3,4,5,6,0].map(g=>`<button class="btn num" data-ng="${g}" aria-pressed="${g===N.g}">${g?g+"年":"特支"}</button>`).join("")}</div>
-    <input id="senK" aria-label="組" placeholder="組(例: 1)。空のままでもよい" maxlength="10" value="${esc(N.k)}">
     <div class="pre"><button class="btn" data-nt="1" aria-pressed="${N.t2}">T2で入る</button></div>
-    ${id?'<p class="lead">変えると、入力ずみの週案の表示も変わります。</p>':""}<p class="lead num" id="senN" role="status"></p><button class="btn main" id="senB" data-a="senOk">${id?"決定":"追加"}</button>`);
+    ${id?'<p class="lead">変えると、入力ずみの週案の表示も変わります。</p>':""}<p class="lead num" id="senN" role="status"></p><div class="senf"><input id="senK" aria-label="組" maxlength="10" value="${esc(N.k)}"><label for="senK">組</label><button class="btn main" id="senB" data-a="senOk">${id?"決定":"追加"}</button></div>`);
   senPaint();
 }
 export function senPaint(){
@@ -261,7 +260,7 @@ export function settings(){
     <div class="acts"><button class="btn" data-a="kAdd1">${ic.plus}授業を足す</button><button class="btn" data-a="kAdd0">${ic.plus}授業以外を足す</button></div>
     <div class="foot">${fromRow(K)}<span class="warn" id="kWarn" role="alert"></span><span class="grow"></span><button class="btn main" id="kSave" data-a="kSave">このコマ割りを使う</button></div>`;
   const fy=S.hy||fyOf(TODAY),sk=senkaOf(fy),live=Object.entries(D.subs).filter(([,u])=>!u.del);
-  if(S.pane=="kyoka")h=(sk?senPane(live.filter(([,u])=>u.sen)):"")+`<h2>${sk?"そのほかの教科":"教科"}</h2><p>色のところを押すと、色と名前を変えられます。自分で足した教科は、そこから削除もできます。使わない教科は選ぶ画面に出ません。</p><div>${live.filter(([n,u])=>!u.sen&&!(sk&&COURSE(n))).map(([n,u])=>`<div class="sr ${u.off?"off":""} ${n in SUBS()?"":"own"}"><button data-hue="${esc(n)}" aria-label="${esc(sname(n))}の色と名前を変える">${chip([{s:n,r:"1"}])}</button>
+  if(S.pane=="kyoka")h=(sk||senkaOf(fyOf(TODAY)+1)?senPane(live.filter(([,u])=>u.sen)):"")+`<h2>${sk?"そのほかの教科":"教科"}</h2><p>色のところを押すと、色と名前を変えられます。自分で足した教科は、そこから削除もできます。使わない教科は選ぶ画面に出ません。</p><div>${live.filter(([n,u])=>!u.sen&&!(sk&&COURSE(n))).map(([n,u])=>`<div class="sr ${u.off?"off":""} ${n in SUBS()?"":"own"}"><button data-hue="${esc(n)}" aria-label="${esc(sname(n))}の色と名前を変える">${chip([{s:n,r:"1"}])}</button>
     ${n=="その他"?`<p>書いた名前ごとに数えます</p>`:`<select data-to="${esc(n)}" aria-label="${esc(sname(n))}の時数の数え先"><option value="">${esc(sname(n))}として数える</option><option value="-" ${u.to=="-"?"selected":""}>時数に数えない</option>${Object.keys(D.subs).filter(x=>x!=n&&x!="その他"&&!D.subs[x].to&&(usable(x,fy)||u.to==x)).map(x=>`<option value="${esc(x)}" ${u.to==x?"selected":""}>${esc(sname(x))}に数える</option>`).join("")}</select>`}
     ${n in SUBS()?"":`<button class="btn" data-hue="${esc(n)}" aria-label="${esc(sname(n))}の名前を変える、削除する">名前・削除</button>`}<button class="btn on" data-use="${esc(n)}" aria-pressed="${!u.off}">${u.off?"使わない":"使う"}</button></div>`).join("")}</div>
     <div class="acts"><input id="newSub" aria-label="足す教科の名前" placeholder="足す教科の名前"><button class="btn main" data-a="subAdd">足す</button></div>`;
