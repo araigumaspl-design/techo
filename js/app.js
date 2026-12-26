@@ -2,7 +2,7 @@
 import{ALL,TODAY,D,S,uid,copy,esc,add,dow,md,mon,fyOf,WD,tick,freeze,past,slotsOf,slotNow,slotNext,badTimes,toggleTask,findTask,has,gone,get,note,setNote,history,status,LONG,longAt,sname,yearOf,setYear,version,weekData,weeksOf,yearSeen,moveSub,exFor,exText,hot}from"./model.js";
 import{open,flush,merge,purge,oldest,backup,readBackup,pending,wipe}from"./store.js";
 import{cfg,busy,ready as syncReady,register,sync,forget}from"./sync.js";
-import{$,SHARE,K,B,P,A,openSet,komaCheck,head,here,grades,goalPaint,draw,fit,paint,chip,toast,close,sheet,top_,dayMenu,setDay,snap,undo,swap,PRE,picker,drawP,commit,addSheet,saveT,taskSheet,evSheet,syncSheet,joinSheet,openMemo,step,go,mode,monthDay}from"./view.js";
+import{$,SHARE,K,B,P,A,openSet,komaCheck,head,here,grades,gradeSet,goalPaint,draw,fit,paint,chip,toast,close,sheet,top_,dayMenu,setDay,snap,undo,swap,PRE,picker,drawP,commit,addSheet,saveT,taskSheet,evSheet,syncSheet,joinSheet,openMemo,step,go,mode,monthDay}from"./view.js";
 import{buildPdf}from"./pdf.js";
 
 let typing,ready,job,bk,mine=false;
@@ -75,7 +75,7 @@ const ACT={
   init(){const y=yearSeen(),{start,init}=yearOf(y);sheet(top_(`使い始める前の時数(${y}年度)`)+`<p class="lead">年度の途中から使うときに、それまでに終わった時数を入れます。空のままなら0です。</p><div class="kr"><b class="nm">時間割から数え始める日</b><input id="iD" type="date" style="width:170px" min="${y}-04-01" max="${y+1}-03-31" value="${start||y+"-04-01"}"></div>
     <div class="ini">${Object.keys(D.subs).filter(n=>!D.subs[n].off&&n!="その他"&&D.subs[n].to!="-").map(n=>`<label>${esc(sname(n))}<input type="number" inputmode="decimal" min="0" step="any" data-ini="${esc(n)}" value="${(init||{})[n]||""}"></label>`).join("")}</div><button class="btn main" data-a="initGo">決定</button>`)},
   initGo(){const y=yearSeen(),o={...yearOf(y).init};document.querySelectorAll("[data-ini]").forEach(e=>{if(+e.value>0)o[e.dataset.ini]=+e.value;else delete o[e.dataset.ini]});const s=$("iD").value;setYear(y,{start:s>`${y}-04-01`&&s<=`${y+1}-03-31`?s:"",init:o});flush();close();draw()},
-  start(){const y=fyOf(TODAY),g=+document.querySelector("[data-sg][aria-pressed=true]").dataset.sg;setYear(y,{grade:g||1,toku:g?0:1,goal:{},klass:$("sK").value.trim(),start:TODAY.slice(5)>"04-14"||TODAY.slice(5)<"04"?TODAY:"",init:{}});flush();first=false;close();openSet();S.pane="kihon";mode("set");toast("まず、基本時間割を入れてください")},
+  start(){const y=fyOf(TODAY),g=+document.querySelector("[data-sg][aria-pressed=true]").dataset.sg;setYear(y,{grade:1,...gradeSet(g),goal:{},klass:$("sK").value.trim(),start:TODAY.slice(5)>"04-14"||TODAY.slice(5)<"04"?TODAY:"",init:{}});flush();first=false;close();openSet();S.pane="kihon";mode("set");toast("まず、基本時間割を入れてください")},
   month(){close();if(S.mode!="month")S.month=S.date.slice(0,7);mode("month")},thisMonth(){S.month=TODAY.slice(0,7);draw()},
   hours(){close();const y=yearSeen();if(fyOf(S.date)!=y)S.date=S.date.slice(5)<"04"?y+"-04-01":y+1+"-03-31";mode("hours")},set(){close();openSet();mode("set")},spTog(){const k=S.memo;if(D.nosp[k])delete D.nosp[k];else D.nosp[k]=1;flush();draw()},unhold(){S.held=null;draw()},close(){if(first)return hello();ACT.pdfStop()},hello(){hello()},subUp(){ACT.subMove(-1)},subDown(){ACT.subMove(1)},subMove(n){moveSub($("ren").dataset.id,n);flush();draw()},pOk(){commit()},saveT,
   exAdd(){exEdit(e=>e.w.push(newEx([])));flush();draw()},
@@ -160,7 +160,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#ov"))return;
   // 画面
   if(v=q("pane")){S.pane=v;return draw()}
-  if(v=q("grade")){setYear(S.mode=="hours"?yearSeen():S.hy||fyOf(TODAY),+v?{grade:+v,toku:0}:{toku:1});flush();return draw()}
+  if(v=q("grade")){setYear(S.mode=="hours"?yearSeen():S.hy||fyOf(TODAY),gradeSet(+v));flush();return draw()}
   if(v=q("hy")){S.hy=+v;return draw()}
   if(v=q("kind")){const s=K.slots.find(s=>s.id==q("k"));s.lesson=v=="1";K.ed=true;if(!s.lesson&&!s.name)s.name="新しい時間";return draw()}
   if(v=q("kd")){const s=K.slots.find(s=>s.id==q("k")),n=+v;K.ed=true;s.days=s.days.includes(n)?s.days.filter(x=>x!=n):[...s.days,n].sort();return draw()}

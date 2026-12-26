@@ -34,7 +34,8 @@ tick();
 export const D={plans:[],bases:[],ch:{},notes:{},nosp:{},day:{},vac:[],events:[],tasks:[],urgent:[],cals:[],ck:{},subs:{},yr:{},range:"1か月",purge:""};
 export const blank=()=>{const f=mon(fyOf(TODAY)+"-04-01");return{plans:[{from:f,slots:SLOTS()}],bases:[{from:f,t:{}}],subs:SUBS()}};
 // 学年と学級は年度ごと。未設定の年度は、前の年度の値を使う
-// 特別支援学級は toku=1。grade は前の版が読むので数字のまま残す。goal は特支の目標時数 {教科id:時数} で、年度ごとに入れ直す
+// 特別支援学級は toku=1。grade は前の版が読むので数字のまま残す。goal は目標時数 {教科id:時数} で、年度ごとに入れ直す
+// 専科は toku=1 と senka=1。時数の扱いは特支と同じで、呼び名だけが違う
 export const yearOf=fy=>D.yr[fy]||{grade:1,klass:"",...D.yr[Object.keys(D.yr).filter(y=>y<fy).pop()],start:"",init:{},goal:{}};
 export const setYear=(fy,o)=>{D.yr[fy]={...yearOf(fy),...o}};
 export const S={mode:"week",date:TODAY,edit:false,memo:null,from:null,held:null,f:"",undo:[],pane:"koma"};
