@@ -1,12 +1,14 @@
 // 操作と起動
-import{ALL,TODAY,D,S,uid,copy,esc,add,dow,md,mon,fyOf,WD,tick,freeze,past,slotsOf,slotNow,slotNext,badTimes,toggleTask,findTask,has,gone,get,note,setNote,history,status,LONG,longAt,sname,yearOf,setYear,version,weekData,weeksOf,yearSeen,moveSub,exFor,exText,hot}from"./model.js";
+import{ALL,TODAY,D,S,SUBS,uid,copy,esc,add,dow,md,mon,fyOf,WD,tick,freeze,past,slotsOf,slotNow,slotNext,badTimes,toggleTask,findTask,has,gone,get,note,setNote,history,status,LONG,longAt,sname,yearOf,setYear,version,weekData,weeksOf,yearSeen,moveSub,senkaOf,senName,exFor,exText,hot}from"./model.js";
 import{open,flush,merge,purge,oldest,backup,readBackup,pending,wipe}from"./store.js";
 import{cfg,busy,ready as syncReady,register,sync,forget}from"./sync.js";
-import{$,SHARE,K,B,P,A,openSet,komaCheck,head,here,grades,gradeSet,goalPaint,draw,fit,paint,chip,toast,close,sheet,top_,dayMenu,setDay,snap,undo,swap,PRE,picker,drawP,commit,addSheet,saveT,taskSheet,evSheet,syncSheet,joinSheet,openMemo,step,go,mode,monthDay}from"./view.js";
+import{$,SHARE,K,B,P,A,openSet,komaCheck,head,here,grades,gradeSet,goalPaint,draw,fit,paint,chip,toast,close,sheet,top_,dayMenu,setDay,snap,undo,swap,PRE,picker,drawP,commit,addSheet,saveT,taskSheet,evSheet,syncSheet,joinSheet,openMemo,step,go,mode,monthDay,N,senSheet,senPaint}from"./view.js";
 import{buildPdf}from"./pdf.js";
 
 let typing,ready,job,bk,mine=false;
-const taken=n=>["空き","下校"].includes(n)||n.startsWith("その他")||Object.keys(D.subs).some(k=>sname(k)==n);
+const taken=n=>["空き","下校"].includes(n)||n.startsWith("その他")||Object.keys(D.subs).some(k=>!D.subs[k].del&&sname(k)==n);
+// 削除。記録から参照されるので、中身は残して隠す
+function drop(id){const before={...D.subs[id]};Object.assign(D.subs[id],{off:true,del:1});flush();close();draw();toast("削除しました。入力ずみの週案は残ります",()=>D.subs[id]=before)}
 // 教科の名前の欄を読む。idは変えないので、過去の週案もそのままつながる
 function rename(){
   const e=$("ren");if(!e)return;const id=e.dataset.id,n=e.value.trim();
@@ -75,7 +77,7 @@ const ACT={
   init(){const y=yearSeen(),{start,init}=yearOf(y);sheet(top_(`使い始める前の時数(${y}年度)`)+`<p class="lead">年度の途中から使うときに、それまでに終わった時数を入れます。空のままなら0です。</p><div class="kr"><b class="nm">時間割から数え始める日</b><input id="iD" type="date" style="width:170px" min="${y}-04-01" max="${y+1}-03-31" value="${start||y+"-04-01"}"></div>
     <div class="ini">${Object.keys(D.subs).filter(n=>!D.subs[n].off&&n!="その他"&&D.subs[n].to!="-").map(n=>`<label>${esc(sname(n))}<input type="number" inputmode="decimal" min="0" step="any" data-ini="${esc(n)}" value="${(init||{})[n]||""}"></label>`).join("")}</div><button class="btn main" data-a="initGo">決定</button>`)},
   initGo(){const y=yearSeen(),o={...yearOf(y).init};document.querySelectorAll("[data-ini]").forEach(e=>{if(+e.value>0)o[e.dataset.ini]=+e.value;else delete o[e.dataset.ini]});const s=$("iD").value;setYear(y,{start:s>`${y}-04-01`&&s<=`${y+1}-03-31`?s:"",init:o});flush();close();draw()},
-  start(){const y=fyOf(TODAY),g=+document.querySelector("[data-sg][aria-pressed=true]").dataset.sg;setYear(y,{grade:1,...gradeSet(g),goal:{},klass:$("sK").value.trim(),start:TODAY.slice(5)>"04-14"||TODAY.slice(5)<"04"?TODAY:"",init:{}});flush();first=false;close();openSet();S.pane="kihon";mode("set");toast("まず、基本時間割を入れてください")},
+  start(){const y=fyOf(TODAY),g=+document.querySelector("[data-sg][aria-pressed=true]").dataset.sg;setYear(y,{grade:1,...gradeSet(g),goal:{},klass:$("sK").value.trim(),start:TODAY.slice(5)>"04-14"||TODAY.slice(5)<"04"?TODAY:"",init:{}});flush();first=false;close();openSet();const sk=senkaOf(y);S.pane=sk?"kyoka":"kihon";mode("set");toast(sk?"まず、受け持ちを追加してください":"まず、基本時間割を入れてください")},
   month(){close();if(S.mode!="month")S.month=S.date.slice(0,7);mode("month")},thisMonth(){S.month=TODAY.slice(0,7);draw()},
   hours(){close();const y=yearSeen();if(fyOf(S.date)!=y)S.date=S.date.slice(5)<"04"?y+"-04-01":y+1+"-03-31";mode("hours")},set(){close();openSet();mode("set")},spTog(){const k=S.memo;if(D.nosp[k])delete D.nosp[k];else D.nosp[k]=1;flush();draw()},unhold(){S.held=null;draw()},close(){if(first)return hello();ACT.pdfStop()},hello(){hello()},subUp(){ACT.subMove(-1)},subDown(){ACT.subMove(1)},subMove(n){moveSub($("ren").dataset.id,n);flush();draw()},pOk(){commit()},saveT,
   exAdd(){exEdit(e=>e.w.push(newEx([])));flush();draw()},
@@ -88,7 +90,14 @@ const ACT={
   kSave(){if(badTimes(K.slots).size||!K.slots.some(s=>s.lesson))return;const old=copy(D.plans);useFrom(D.plans,copy({from:K.from,slots:K.slots}));flush();S.date=K.from>TODAY?K.from:TODAY;mode("week");toast(`${md(K.from)}の週からこのコマ割りを使います`,()=>D.plans=old)},
   bSave(){const old=copy(D.bases);useFrom(D.bases,copy({from:B.from,t:B.t}));flush();S.date=B.from>TODAY?B.from:TODAY;mode("week");toast(`${md(B.from)}の週からこの時間割を使います`,()=>D.bases=old)},
   renOk(){if(rename()!==false){flush();close();draw()}},
-  subAdd(){const n=$("newSub").value.trim();if(!n)return $("newSub").focus();if(taken(n))return toast("その名前はもう使われています");const l=Object.keys(D.subs).length;D.subs[uid("k")]={n,h:l*47%360,c:1,to:"",tm:"",o:l};flush();draw();const p=document.querySelector(".pane");p.scrollTop=p.scrollHeight},
+  subDel(){drop($("ren").dataset.id)},senNew(){senSheet()},
+  senOk(){if(!N.b||N.g==null)return;const sen={b:N.b,g:N.g,k:N.k.trim().replace(/[<>"'&]/g,"")},tm=N.t2?"T2":"",n=senName(sen);
+    const twin=Object.keys(D.subs).find(k=>{const u=D.subs[k];return k!=N.id&&u.sen&&u.n==n&&(u.tm=="T2")==N.t2});
+    if(twin&&(N.id||!D.subs[twin].del))return toast("その受け持ちは、もうあります");
+    const id=N.id||twin||uid("k"),b=D.subs[sen.b],l=Object.keys(D.subs).length;
+    D.subs[id]={to:"",o:l,...D.subs[id],n,h:b.h,c:b.c,tm,sen,off:false,del:0};flush();close();draw()},
+  subAdd(){const n=$("newSub").value.trim();if(!n)return $("newSub").focus();if(taken(n))return toast("その名前はもう使われています");const l=Object.keys(D.subs).length,old=Object.keys(D.subs).find(k=>D.subs[k].del&&!D.subs[k].sen&&D.subs[k].n==n);
+    if(old)Object.assign(D.subs[old],{off:false,del:0});else D.subs[uid("k")]={n,h:l*47%360,c:1,to:"",tm:"",o:l};flush();draw();const p=document.querySelector(".pane");p.scrollTop=p.scrollHeight},
   vAdd(){const n=$("vN").value.trim(),a=$("vA").value,b=$("vB").value;if(!n||!a||!b||a>b){$("vWarn").textContent="名前と、正しい順の日付を入れてください";return}D.vac.push([n,a,b,uid("v")]);D.vac.sort((x,y)=>x[1].localeCompare(y[1]));for(const k of["vN|","vA|","vB|"])delete S.vd[k];flush();draw()},
   // 長期休業の欄をまとめて反映する。1か所でもおかしければ、何も変えない
   vApply(){const jobs=[],say=t=>{$("vsWarn").textContent=t};
@@ -157,8 +166,13 @@ document.addEventListener("click",e=>{
   if(v=q("fy")){const y=+v;close();S.date=y==fyOf(TODAY)?TODAY:y<fyOf(TODAY)?`${y+1}-03-15`:`${y}-04-08`;S.memo=null;S.month=S.date.slice(0,7);return S.mode=="set"?mode("week"):draw()}
   if(v=q("sethue")){const i=v.lastIndexOf("|"),n=v.slice(0,i);D.subs[n].h=+v.slice(i+1);D.subs[n].c=Math.max(D.subs[n].c,.75);if(rename()===false)return;flush();close();return draw()}
   if(v=q("card")){close();mode("duty");const t=findTask(v);if(t&&past(t)){S.done=true;draw()}const c=document.querySelector(`.card[data-id="${CSS.escape(v)}"]`);c?.scrollIntoView({block:"center"});c?.classList.add("flash");return}
+  if(v=q("nb")){N.b=v;press("nb",v);return senPaint()}
+  if((v=q("ng"))!=null){N.g=+v;press("ng",v);return senPaint()}
+  if(q("nt")){N.t2=!N.t2;e.target.closest("[data-nt]").setAttribute("aria-pressed",N.t2);return senPaint()}
   if(e.target.closest("#ov"))return;
   // 画面
+  if(v=q("sen"))return senSheet(v);
+  if(v=q("sendel"))return drop(v);
   if(v=q("pane")){S.pane=v;return draw()}
   if(v=q("grade")){setYear(S.mode=="hours"?yearSeen():S.hy||fyOf(TODAY),gradeSet(+v));flush();return draw()}
   if(v=q("hy")){S.hy=+v;return draw()}
@@ -170,7 +184,7 @@ document.addEventListener("click",e=>{
     return draw()}
   if(v=q("bt"))return picker(v,true);
   if(v=q("use")){D.subs[v].off=!D.subs[v].off;flush();return draw()}
-  if(v=q("hue"))return sheet(top_("教科の色と名前")+(v=="その他"?"":`<div class="acts"><input id="ren" data-id="${esc(v)}" aria-label="教科の名前" value="${esc(sname(v))}"><button class="btn main" data-a="renOk">決定</button></div><div class="acts"><button class="btn" style="flex:1" data-a="subUp">並びを前へ</button><button class="btn" style="flex:1" data-a="subDown">並びを後ろへ</button></div><p class="lead">名前を変えると、これまでの週案の名前も変わります。</p>`)+`<div class="hues">${[0,18,42,62,88,112,138,158,182,205,250,278,300,338].map(h=>`<button data-sethue="${esc(v)}|${h}" aria-label="色 ${h}"><div class="chip"><span style="--h:${h};--c:1.1;flex:1">${esc(sname(v))}</span></div></button>`).join("")}</div>`);
+  if(v=q("hue"))return sheet(top_("教科の色と名前")+(v=="その他"?"":`<div class="acts"><input id="ren" data-id="${esc(v)}" aria-label="教科の名前" value="${esc(sname(v))}"><button class="btn main" data-a="renOk">決定</button></div><div class="acts"><button class="btn" style="flex:1" data-a="subUp">並びを前へ</button><button class="btn" style="flex:1" data-a="subDown">並びを後ろへ</button></div><p class="lead">名前を変えると、これまでの週案の名前も変わります。</p>${v in SUBS()?"":`<button class="btn danger" data-a="subDel">この教科を削除</button>`}`)+`<div class="hues">${[0,18,42,62,88,112,138,158,182,205,250,278,300,338].map(h=>`<button data-sethue="${esc(v)}|${h}" aria-label="色 ${h}"><div class="chip"><span style="--h:${h};--c:1.1;flex:1">${esc(sname(v))}</span></div></button>`).join("")}</div>`);
   if(v=q("chue")){D.cals.find(c=>c.id==v).h=[250,205,158,112,88,62,42,18,338,300][([250,205,158,112,88,62,42,18,338,300].indexOf(D.cals.find(c=>c.id==v).h)+1)%10];flush();return draw()}
   if(v=q("cs")){const c=D.cals.find(c=>c.id==q("c"));c[v]=!c[v];flush();return draw()}
   if(v=q("exon")){const on=v=="1";exEdit(e=>{e.on=on;if(on&&!e.w.length)e.w.push(newEx(yearOf(exYear()).ex?[]:Object.keys(D.subs).filter(k=>D.subs[k].tm=="交換")))});flush();return draw()}
@@ -200,6 +214,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.id=="memoText"){const[d,s]=S.memo.split("|");setNote(d,s,t.value);clearTimeout(typing);typing=setTimeout(flush,300);const n=document.querySelector(`[data-note="${S.memo}"]>span`);if(n)n.textContent=t.value}
+  if(t.id=="senK"){N.k=t.value;senPaint()}
   if(t.id=="klass"){setYear(S.hy||fyOf(TODAY),{klass:t.value.trim()});clearTimeout(typing);typing=setTimeout(flush,300)}
   if(t.dataset.exn!=null){exEdit(e=>e.w[+t.dataset.exn].n=t.value.trim());clearTimeout(typing);typing=setTimeout(flush,300)}
   if(t.dataset.goal){const y=yearSeen(),goal={...yearOf(y).goal},n=+t.value;if(n>0)goal[t.dataset.goal]=n;else delete goal[t.dataset.goal];setYear(y,{goal});goalPaint();clearTimeout(typing);typing=setTimeout(flush,300)}
@@ -222,6 +237,7 @@ document.addEventListener("keydown",e=>{
   if(e.key=="Enter"&&e.target.id=="other")commit();
   if(e.key=="Enter"&&e.target.id=="newSub")ACT.subAdd();
   if(e.key=="Enter"&&e.target.id=="ren")ACT.renOk();
+  if(e.key=="Enter"&&e.target.id=="senK")ACT.senOk();
   if(e.key=="Enter"&&e.target.id=="sK")ACT.start();
   if(e.key=="Enter"&&(e.ctrlKey||e.metaKey)&&e.target.id=="memoText")return ACT.memoEnd();
   if(e.key=="Escape"){if(!$("ov").hidden){const t=e.target;if($("sK")||first)return;

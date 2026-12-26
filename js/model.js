@@ -11,6 +11,16 @@ export const SUBS=()=>Object.fromEntries([["国語",18,1.1],["書写",18,.75,"�
 // 標準授業時数(学校教育法施行規則 別表第一)。1年〜6年
 export const STD={国語:[306,315,245,245,175,175],社会:[0,0,70,90,100,105],算数:[136,175,175,175,175,175],理科:[0,0,90,105,105,105],生活:[102,105,0,0,0,0],音楽:[68,70,60,60,50,50],図工:[68,70,60,60,50,50],家庭:[0,0,0,0,60,55],体育:[102,105,105,105,90,90],外国語:[0,0,0,0,70,70],道徳:[34,35,35,35,35,35],外国語活動:[0,0,35,35,0,0],総合:[0,0,70,70,70,70],学活:[34,35,35,35,35,35]};
 
+// 専科の受け持ちは教科の1つとして持ち、sen={b:もとの教科,g:学年(0は特支),k:組} をつける。T2は tm。
+// 削除した教科は del=1 と off を立てて残す。入力ずみの週案と時数はそのまま読める。前の版には「使わない」教科に見える
+export const COURSE=id=>!!STD[id]||["書写","図書","自立活動"].includes(id);
+export const senkaOf=fy=>{const e=yearOf(fy);return!!(e.toku&&e.senka)};
+// その年度の選ぶ画面に出す教科。専科は、学級の教科の代わりに受け持ちを出す
+export const usable=(id,fy)=>{const u=D.subs[id];return!u.off&&(senkaOf(fy)?!COURSE(id):!u.sen)};
+export function senName({b,g,k}){
+  const t=String(k).trim().replace(/組$/,""),num=/^\d+$/.test(t),head=g?(t?(num?`${g}-${t}`:`${g}年${t}`):`${g}年`):`特支${t}`;
+  return`${head} ${D.subs[b]?.n||b}`;
+}
 export const WD="日月火水木金土",copy=o=>JSON.parse(JSON.stringify(o));
 export const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 

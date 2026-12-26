@@ -1,5 +1,5 @@
 // 画面の組み立て
-import{ALL,CLOCK,D,S,STD,TODAY,WD,add,badTimes,copy,diff,dow,esc,evs,f1,full,fyOf,get,gone,has,history,homeAt,hot,hours,hue,isSp,LONG,longAt,md,mdw,mon,note,number,parse,per,setNote,slotAt,slotNext,slotNow,slotsOf,sname,spSub,status,TK,tasksAll,findTask,past,addMonth,monthDays,dayItems,holidays,vacName,byDue,t0,toD,uid,version,weekData,yearOf,yearSeen,exAt,exFor,exText,tmOf}from"./model.js";
+import{ALL,CLOCK,D,S,STD,SUBS,TODAY,WD,add,badTimes,copy,diff,dow,esc,evs,f1,full,fyOf,get,gone,has,history,homeAt,hot,hours,hue,isSp,LONG,longAt,md,mdw,mon,note,number,parse,per,setNote,slotAt,slotNext,slotNow,slotsOf,sname,spSub,status,TK,tasksAll,findTask,past,addMonth,monthDays,dayItems,holidays,vacName,byDue,t0,toD,uid,version,weekData,yearOf,yearSeen,COURSE,senkaOf,usable,senName,exAt,exFor,exText,tmOf}from"./model.js";
 import{flush,oldest,pending}from"./store.js";
 import{cfg,busy}from"./sync.js";
 import{PAGE,drawWeek}from"./pdf.js";
@@ -176,16 +176,16 @@ export const grades=(at,on,cls)=>[1,2,3,4,5,6,0,-1].map(g=>`<button class="${cls
 const gradeOn=({grade,toku,senka})=>toku?senka?-1:0:grade;
 export const gradeSet=g=>g>0?{grade:g,toku:0,senka:0}:{toku:1,senka:g<0?1:0};
 export function hoursView(){
-  const y=yearSeen(),a=hours(y),e=yearOf(y),{grade,start,toku,goal={}}=e,who=e.senka?"専科":"特支",std=n=>toku?+goal[n]||0:STD[n]?.[grade-1]||0;
+  const y=yearSeen(),a=hours(y),sk=senkaOf(y),e=yearOf(y),{grade,start,toku,goal={}}=e,who=e.senka?"専科":"特支",std=n=>toku?+goal[n]||0:STD[n]?.[grade-1]||0;
   // 特支と専科は目標を入れられるように、数える教科を全部並べる
-  const names=[...Object.keys(D.subs).filter(n=>n!="その他"&&!D.subs[n].to&&(a[n]||std(n)||toku&&!D.subs[n].off)),...Object.keys(a).filter(k=>k.startsWith("その他:")||!D.subs[k])];
+  const names=[...Object.keys(D.subs).filter(n=>n!="その他"&&!D.subs[n].to&&(a[n]||std(n)||toku&&usable(n,y)&&(!sk||D.subs[n].sen))),...Object.keys(a).filter(k=>k.startsWith("その他:")||!D.subs[k])];
   const max=Math.max(...names.map(n=>Math.max((a[n]?.all||0)/6,std(n))),1),sum=k=>f1(names.reduce((t,n)=>t+(a[n]?.[k]||0),0)),cls=toku?"hr toku num":"hr num";
   return`<div class="pane" style="flex:1"><div class="acts" style="align-items:center"><h2 class="num" style="flex:1">年間時数 ${y}年度</h2><button class="btn" data-a="init">使い始める前の時数</button></div><div class="pre" style="align-items:center"><b>${toku?"学年":"標準と比べる学年"}</b>${grades("data-grade",gradeOn(e),"btn on").replaceAll('class="btn on','style="flex:none" class="btn on')}</div>${start?`<p class="num">${mdw(start)}から数えています。それより前は「使い始める前の時数」に入れた数を足します。</p>`:""}
   <div class="key"><span>済み</span><span>この先の予定</span><span>${toku?"目標":"標準時数"}</span></div>
   <div><div class="${cls} h"><span>教科</span><span></span><span>見込み</span><span>${toku?"目標":"標準"}</span><span>差</span></div>${names.map(n=>{const r=a[n]||{done:0,all:0,in:{}},s=std(n),df=Math.round((r.all/6-s)*10)/10,o=n.startsWith("その他:");
     // その他の名前は記号が入りうるので、目標の欄は出さない
     return`<div class="${cls}" data-row="${esc(n)}">${chip([o?{s:"その他",n:n.slice(4),r:"1"}:{s:n,r:"1"}])}<div><div class="bar"><i style="width:${r.all/6/max*100}%"></i><i style="width:${r.done/6/max*100}%"></i>${s?`<u style="left:calc(${s/max*100}% - 3px)"></u>`:""}</div><small>済み ${f1(r.done)}${Object.entries(r.in).map(([k,v])=>` / うち${esc(sname(k))} ${f1(v)}`).join("")}</small></div><b>${f1(r.all)}</b>${toku&&D.subs[n]?`<input type="number" inputmode="decimal" min="0" step="any" data-goal="${esc(n)}" aria-label="${esc(sname(n))}の目標の時数" value="${goal[n]||""}">`:`<span>${s||"–"}</span>`}<span class="${s&&df<0?"low":""}">${s?(df<0?f1(-df*6)+" 不足":"+"+f1(df*6)):"–"}</span></div>`}).join("")}${toku?`<div class="${cls} sum"><b>合計</b><small>済み ${sum("done")}</small><b>${sum("all")}</b><span></span><span></span></div>`:""}</div>
-  <p>授業日が過ぎると自動で「済み」になります。休みの日、空き、下校、学び直しは数えません。${toku?who+"は、学校の教育課程に合わせて目標の欄に時数を入れてください。入れた教科だけ差を出します。":"学活は標準の「特別活動」と比べています。"}クラブ、委員会、代表委、校外学習は${toku?"":"国の標準時数がないので"}数えません。「設定」の「教科」で変えられます。</p></div>`;
+  <p>授業日が過ぎると自動で「済み」になります。休みの日、空き、下校、学び直しは数えません。${toku?who+"は、学校の教育課程に合わせて目標の欄に時数を入れてください。入れた教科だけ差を出します。":"学活は標準の「特別活動」と比べています。"}${sk?"目標の欄には、受け持ちが並びます。":""}クラブ、委員会、代表委、校外学習は${toku?"":"国の標準時数がないので"}数えません。「設定」の「教科」で変えられます。</p></div>`;
 }
 // 目標を打っている間は描き直さず、棒と差だけ直す
 export function goalPaint(){
@@ -201,6 +201,27 @@ function exPane(y){
     <p>ありにすると、相手に任せる授業の備考欄に「⇔行き先」が出ます。年間時数は、クラスの授業のまま数えます。${old?"前に選んだ「交換」の教科は、「自分が教えに行く教科」に引き継ぎます。":""}</p>
     ${on?e.w.map((t,i)=>`<div class="exw"><div class="acts"><input data-exn="${i}" aria-label="相手の先生の名前" placeholder="相手の先生の名前" maxlength="20" value="${esc(t.n)}"><button class="btn icon danger" data-exdel="${i}" aria-label="この相手を削除">${ic.x}</button></div>
       <b>相手に任せる教科</b>${pick(t,i,"give")}<b>自分が教えに行く教科(選ばなければ「空き」)</b>${pick(t,i,"take")}</div>`).join("")+`<div class="acts"><button class="btn" data-a="exAdd">${ic.plus}相手を足す</button></div>`:""}`;
+}
+
+// 専科の受け持ち
+function senPane(l){
+  return`<h2>受け持ち</h2><p>受け持つ学年と教科を追加すると、教科を選ぶ画面に並びます。年間時数は、受け持ちごとに数えます。</p>
+    <div>${l.map(([n,u])=>`<div class="kr sen">${chip([{s:n,r:"1"}])}<span class="grow"></span><button class="btn" data-sen="${esc(n)}" aria-label="${esc(sname(n))}を変える">変える</button><button class="btn icon danger" data-sendel="${esc(n)}" aria-label="${esc(sname(n))}を削除">${ic.x}</button></div>`).join("")||'<p class="lead">まだ受け持ちはありません。</p>'}</div>
+    <div class="acts"><button class="btn main" data-a="senNew">${ic.plus}追加</button></div>`;
+}
+export let N;
+export function senSheet(id){
+  const u=D.subs[id],s=u?.sen;N={id,b:s?.b||"",g:s?s.g:null,k:s?.k||"",t2:u?.tm=="T2"};
+  const subs=Object.keys(D.subs).filter(n=>{const x=D.subs[n];return!x.sen&&!x.del&&(n==N.b||!x.off&&(COURSE(n)||!(n in SUBS())))});
+  sheet(top_(id?"受け持ちを変える":"受け持ちを追加")+`<p class="lab">教科</p><div class="subs">${subs.map(n=>`<button data-nb="${esc(n)}" aria-pressed="${n==N.b}" aria-label="${esc(sname(n))}">${chip([{s:n,r:"1"}])}</button>`).join("")}</div>
+    <p class="lab">学年</p><div class="pre">${[1,2,3,4,5,6,0].map(g=>`<button class="btn num" data-ng="${g}" aria-pressed="${g===N.g}">${g?g+"年":"特支"}</button>`).join("")}</div>
+    <input id="senK" aria-label="組" placeholder="組(例: 1)。空のままでもよい" maxlength="10" value="${esc(N.k)}">
+    <div class="pre"><button class="btn" data-nt="1" aria-pressed="${N.t2}">T2で入る</button></div>
+    ${id?'<p class="lead">変えると、入力ずみの週案の表示も変わります。</p>':""}<p class="lead num" id="senN" role="status"></p><button class="btn main" id="senB" data-a="senOk">${id?"決定":"追加"}</button>`);
+  senPaint();
+}
+export function senPaint(){
+  const ok=N.b&&N.g!=null;$("senB").disabled=!ok;$("senN").textContent=ok?senName(N)+(N.t2?"(T2)":""):"教科と学年を選んでください";
 }
 
 // 設定
@@ -239,9 +260,10 @@ export function settings(){
     <button class="btn icon danger" data-a="kDel" aria-label="${esc(full(s))}を削除">${ic.x}</button></div>`).join("")}</div>
     <div class="acts"><button class="btn" data-a="kAdd1">${ic.plus}授業を足す</button><button class="btn" data-a="kAdd0">${ic.plus}授業以外を足す</button></div>
     <div class="foot">${fromRow(K)}<span class="warn" id="kWarn" role="alert"></span><span class="grow"></span><button class="btn main" id="kSave" data-a="kSave">このコマ割りを使う</button></div>`;
-  if(S.pane=="kyoka")h=`<h2>教科</h2><p>色のところを押すと、色と名前を変えられます。使わない教科は選ぶ画面に出ません。</p><div>${Object.entries(D.subs).map(([n,u])=>`<div class="sr ${u.off?"off":""}"><button data-hue="${esc(n)}" aria-label="${esc(sname(n))}の色と名前を変える">${chip([{s:n,r:"1"}])}</button>
-    ${n=="その他"?`<p>書いた名前ごとに数えます</p>`:`<select data-to="${esc(n)}" aria-label="${esc(sname(n))}の時数の数え先"><option value="">${esc(sname(n))}として数える</option><option value="-" ${u.to=="-"?"selected":""}>時数に数えない</option>${Object.keys(D.subs).filter(x=>x!=n&&x!="その他"&&!D.subs[x].to&&(!D.subs[x].off||u.to==x)).map(x=>`<option value="${esc(x)}" ${u.to==x?"selected":""}>${esc(sname(x))}に数える</option>`).join("")}</select>`}
-    <button class="btn on" data-use="${esc(n)}" aria-pressed="${!u.off}">${u.off?"使わない":"使う"}</button></div>`).join("")}</div>
+  const fy=S.hy||fyOf(TODAY),sk=senkaOf(fy),live=Object.entries(D.subs).filter(([,u])=>!u.del);
+  if(S.pane=="kyoka")h=(sk?senPane(live.filter(([,u])=>u.sen)):"")+`<h2>${sk?"そのほかの教科":"教科"}</h2><p>色のところを押すと、色と名前を変えられます。自分で足した教科は、そこから削除もできます。使わない教科は選ぶ画面に出ません。</p><div>${live.filter(([n,u])=>!u.sen&&!(sk&&COURSE(n))).map(([n,u])=>`<div class="sr ${u.off?"off":""} ${n in SUBS()?"":"own"}"><button data-hue="${esc(n)}" aria-label="${esc(sname(n))}の色と名前を変える">${chip([{s:n,r:"1"}])}</button>
+    ${n=="その他"?`<p>書いた名前ごとに数えます</p>`:`<select data-to="${esc(n)}" aria-label="${esc(sname(n))}の時数の数え先"><option value="">${esc(sname(n))}として数える</option><option value="-" ${u.to=="-"?"selected":""}>時数に数えない</option>${Object.keys(D.subs).filter(x=>x!=n&&x!="その他"&&!D.subs[x].to&&(usable(x,fy)||u.to==x)).map(x=>`<option value="${esc(x)}" ${u.to==x?"selected":""}>${esc(sname(x))}に数える</option>`).join("")}</select>`}
+    ${n in SUBS()?"":`<button class="btn" data-hue="${esc(n)}" aria-label="${esc(sname(n))}の名前を変える、削除する">名前・削除</button>`}<button class="btn on" data-use="${esc(n)}" aria-pressed="${!u.off}">${u.off?"使わない":"使う"}</button></div>`).join("")}</div>
     <div class="acts"><input id="newSub" aria-label="足す教科の名前" placeholder="足す教科の名前"><button class="btn main" data-a="subAdd">足す</button></div>`;
   if(S.pane=="kihon"){const sl=number(copy(version(D.plans,B.from).slots)).filter(s=>s.lesson);
     h=`<h2>基本時間割</h2><p>押して教科を選びます。日課変更で直した日は、そのまま残ります。</p><div class="bt num"><span></span>${ALL.map(d=>`<b>${WD[d]}</b>`).join("")}${sl.map(s=>`<b>${s.label}</b>${ALL.map(d=>s.days.includes(d)?`<button data-bt="${d}|${s.id}" aria-label="${WD[d]}曜 ${s.label}時間目">${chip(parse(B.t[d]?.[s.id]||"空き"))}</button>`:'<div class="none"></div>').join("")}`).join("")}</div>
@@ -251,7 +273,7 @@ export function settings(){
     <select data-ck="${c.id}" aria-label="${esc(c.name)}の種類" style="width:116px">${["行事","予定","期限","祝日",...Object.keys(TK)].map(k=>`<option ${c.kind==k?"selected":""}>${k}</option>`).join("")}</select>
     <button class="btn on" data-cs="sync" aria-pressed="${c.sync}">${c.sync?"同期する":"同期しない"}</button><button class="btn on" data-cs="show" aria-pressed="${c.sync&&c.show}" ${c.sync?"":"disabled"}>${c.show?"表示する":"表示しない"}</button></div>`).join("")}</div>
     <p>「祝日」のカレンダーにある平日は、自動で休みになります。「学級締切」「分掌締切」の予定は、日付を締め切りとして「やること」に並びます。行事・連絡の欄とPDFには出ません。</p><p>「表示しない」は画面から隠すだけです。「同期しない」にすると、受け取った予定も使わなくなります。</p>`;
-  if(S.pane=="hoka"){const y=S.hy||fyOf(TODAY),e=yearOf(y),{klass}=e,ns=Object.keys(D.subs).filter(s=>s!="その他"&&(!D.subs[s].off||D.subs[s].tm||D.subs[s].sp)),pick=(at,on)=>`<div class="pick">${ns.map(s=>`<button class="btn on" ${at} data-tn="${esc(s)}" aria-pressed="${!!on(D.subs[s])}">${esc(sname(s))}</button>`).join("")}</div>`;
+  if(S.pane=="hoka"){const y=S.hy||fyOf(TODAY),e=yearOf(y),{klass}=e,ns=Object.keys(D.subs).filter(s=>s!="その他"&&!D.subs[s].del&&(usable(s,y)||D.subs[s].tm||D.subs[s].sp)),pick=(at,on)=>`<div class="pick">${ns.map(s=>`<button class="btn on" ${at} data-tn="${esc(s)}" aria-pressed="${!!on(D.subs[s])}">${esc(sname(s))}</button>`).join("")}</div>`;
     h=`<h2>そのほか</h2><h3>担任の学年と学級</h3><div class="pre">${[0,1].map(i=>fyOf(TODAY)+i).map(n=>`<button class="btn on num" data-hy="${n}" aria-pressed="${n==y}">${n}年度</button>`).join("")}</div><div class="pre">${grades("data-grade",gradeOn(e),"btn on")}</div><input id="klass" aria-label="学級の名前" placeholder="PDFの右上にのせる名前(例: 2年1組)" value="${esc(klass)}">
     <h3>T2で入る</h3><p>T2として入る教科を押して選びます。時間割で太い枠と「T2」の印がつきます。</p>${pick('data-tm="T2"',u=>u.tm=="T2")}
     ${exPane(y)}
@@ -370,7 +392,8 @@ export function drawP(){
   ${oth?`<input id="other" aria-label="その他の名前" placeholder="名前を書く(例: 集会)" value="${esc(P.ps[P.i].n||"")}">`:""}
   ${on&&with_?exPick(m,P.base):""}
   ${!one||oth||m?`<button class="btn main" data-a="pOk">決定</button>`:""}
-  <div class="subs">${[...Object.keys(D.subs).filter(n=>!D.subs[n].off),"空き",...(one?["下校"]:[])].map(n=>`<button data-sub="${esc(n)}" aria-label="${esc(sname(n))}">${chip([{s:n,r:"1"}])}</button>`).join("")}</div>`);
+  ${senkaOf(fy)&&!Object.keys(D.subs).some(n=>D.subs[n].sen&&!D.subs[n].off)?'<p class="lead">受け持ちは、設定の「教科」で追加すると、ここに並びます。</p>':""}
+  <div class="subs">${[...Object.keys(D.subs).filter(n=>usable(n,fy)).sort((a,b)=>!!D.subs[b].sen-!!D.subs[a].sen),"空き",...(one?["下校"]:[])].map(n=>`<button data-sub="${esc(n)}" aria-label="${esc(sname(n))}">${chip([{s:n,r:"1"}])}</button>`).join("")}</div>`);
 }
 // 交換のコマの「この時間の自分」。設定の行き先のほか、どの教科も選べる
 function exPick(m,base){
